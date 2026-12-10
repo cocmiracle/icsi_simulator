@@ -364,7 +364,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; color:
   <h1>ICSI симулатор</h1>
   <span class="where" id="where">Тренировка по етапи</span>
   <span class="spacer"></span>
-  <span class="where">версия 4.9.1</span>
+  <span class="where">версия 4.9.2</span>
   <button class="btn" id="btnMenu" hidden>Етапи</button>
   <button class="btn" id="btnHelp" hidden>Помощ</button>
 </header>
@@ -545,7 +545,14 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; color:
 
 <div id="news" class="modal" role="dialog" aria-modal="true" aria-labelledby="newsTitle" hidden>
   <div class="help modal-card">
-    <h2 id="newsTitle">Какво е ново във версия 4.9.1</h2>
+    <h2 id="newsTitle">Какво е ново във версия 4.9.2</h2>
+    <h3>4.9.2 (06.12)</h3>
+    <ul>
+      <li>Обездвижване: иглата се спуска отгоре върху опашката – притиснатият сперматозоид мърда на място; опашката се пречупва с рязко движение напред и назад. Ако върхът вече е долу и доближи сперматозоида встрани, само го бута.</li>
+      <li>Иглата се размазва по същия начин като сперматозоидите: ако и двете са рязко, са на една височина.</li>
+      <li>Етап 3: ооцитът се върти по-лесно като часовник, когато иглата се плъзга по него (rules.ini: [stage3] clock_roll).</li>
+      <li>Засега и в „Изпит“ сперматозоидите плуват по-бавно (rules.ini: [stage2] exam_speed_factor).</li>
+    </ul>
     <h3>4.9.1 (27.11)</h3>
     <ul>
       <li>„Упражнение“: сперматозоидите плуват двойно по-бавно, за да се упражнят всички операции (в „Изпит“ – истинската скорост); опашката се пречупва по-лесно – с рязко дърпане назад или напред.</li>
@@ -951,7 +958,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; color:
     <h3>Задача: всички ооцити в капката, по <span data-lim="5">5 минути</span> на клетка</h3>
     <p>Броят ооцити се избира в менюто. За всеки ооцит поотделно:</p>
     <ol>
-      <li><b>В PVP:</b> иглата е точно над дъното. Ако в менюто е избран повече от един сперматозоид в иглата, засмучи толкова, и при всеки ооцит изтласквай само първия: два в един ооцит дават 0 точки за клетката. Избери нормален подвижен сперматозоид, обездвижи го (напречно на опашката, близо до главата: спусни до дъното и дръпни иглата рязко назад) и го засмучи с опашката напред.</li>
+      <li><b>В PVP:</b> иглата е точно над дъното. Ако в менюто е избран повече от един сперматозоид в иглата, засмучи толкова, и при всеки ооцит изтласквай само първия: два в един ооцит дават 0 точки за клетката. Избери нормален подвижен сперматозоид, обездвижи го (напречно на опашката, близо до главата: спусни върха отгоре до дъното и направи рязко движение напред и назад) и го засмучи с опашката напред.</li>
       <li><b>Към ооцита:</b> премести блюдото до другата капка (режим „Блюдо“, влачене на фона или WASD).</li>
       <li><b>Ориентиране:</b> телцето е на случайно място. Търкаляй ооцита с иглата (както в етап 3), докато телцето е на 12 или 6 часа и във фокуса, после го докарай до holding пипетата и включи смукането (G). Внимание: в иглата е сперматозоидът - при резки движения или удари в ооцита той мръдва към върха и може да излезе.</li>
       <li><b>Инжектиране:</b> вдигни иглата до екватора (около 78 µm), влез на 3 часа, пробий мембраната със засмукване, изтласкай сперматозоида, изтегли иглата и натисни „Провери“. Ооцитът се пуска и остава отбелязан със зелено число; продължи със следващия.</li>
@@ -1007,14 +1014,14 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; color:
 
 <div id="help3" class="modal" role="dialog" aria-modal="true" aria-labelledby="help3Title" hidden>
   <div class="help modal-card">
-    <h2 id="help3Title">Етап 2: сперматозоидът (версия 4.9.1)</h2>
+    <h2 id="help3Title">Етап 2: сперматозоидът (версия 4.9.2)</h2>
     <p>Инжекционната пипета се движи с джойстика на манипулатора (тук: влачене или стрелки), а блюдото с капката PVP се мести с предметната маса (режим „Мести блюдото“ или WASD). Капката PVP е дълбока 100 µm: сперматозоидите плуват по цялата ѝ дебелина, а неподвижните потъват на дъното. Ясни са тези на височината на фокуса (Z / X), другите са размазани. Засмуква се само сперматозоид на височината на върха на иглата (E / Q), а обездвижването (притискане на опашката) става на дъното.</p>
     <p class="hint">Иглата и сперматозоидите: ако иглата е ниско (под ~3 µm над тях), сперматозоидът се удря в нея и се плъзга покрай стъклото; по-високо минава под нея. Засмукване или изтласкване близо до сперматозоид го придърпва или отблъсква и го завърта – така се нагласява напречно на върха. Опрян в дъното връх при още натиск се плъзга напред (около 30 µm), после се огъва и след още около 20 µm се чупи – тогава всички точки за етапа се губят (Слаб 2).</p>
     <p class="hand-line" id="help3Hand"></p>
     <h3>Задача, до <span data-lim="2">2 минути</span> на сперматозоид</h3>
     <ol>
       <li>Избери подвижен сперматозоид с нормална глава и опашка. Кой какъв е, не пише: разпознаването е част от упражнението.</li>
-      <li>Обездвижи го: доближи го с върха 2–3 µm над дъното. Иглата трябва да е <b>почти напречно на опашката</b> – ако не е, изчакай сперматозоида да се обърне. Над опашката, <b>близо до главата</b> (но не върху нея), спусни върха до дъното („▼ Спусни“ или E): опашката е притисната и той спира. Тогава <b>дръпни иглата рязко назад</b> (обратно на върха, стрелка без Shift) – опашката се пречупва. Може да трябват няколко опита. Не влачи върха по дъното, докато гониш сперматозоида.</li>
+      <li>Обездвижи го: доближи го с върха 2–3 µm над дъното. Иглата трябва да е <b>почти напречно на опашката</b> – ако не е, изчакай сперматозоида да се обърне. Над опашката, <b>близо до главата</b> (но не върху нея), спусни върха <b>отгоре</b> до дъното („▼ Спусни“ или E): опашката е притисната и той мърда на място. Тогава направи <b>рязко движение напред и назад</b> по оста на иглата (стрелки без Shift) – опашката се пречупва. Ако върхът вече е долу и го доближиш встрани, само го буташ – вдигни иглата и я спусни отгоре. Може да трябват няколко опита. Не влачи върха по дъното, докато гониш сперматозоида.</li>
       <li>Понякога сперматозоидът е само зашеметен: в иглата плува към върха и може да излезе – засмуквай леко, за да го задържиш. Ако излезе, плува отново и трябва да се обездвижи пак.</li>
       <li>Не излизай с иглата от капката в маслото – това е грешка.</li>
       <li>Засмучи го <b>с опашката напред</b>: с върха на дъното доближи края на опашката и задръж „Засмукай“. Засмукването хваща само когато върхът е долу, при сперматозоида.</li>
@@ -1047,7 +1054,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; color:
 
 <div id="help" class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
   <div class="help modal-card">
-    <h2 id="helpTitle">Етап 3: ориентиране и хващане на ооцит (версия 4.9.1)</h2>
+    <h2 id="helpTitle">Етап 3: ориентиране и хващане на ооцит (версия 4.9.2)</h2>
     <p>Holding пипетата се движи с джойстика на манипулатора (тук: влачене или стрелки), а блюдото с предметната маса (режим „Блюдо“ или WASD). Пипетата трябва да е на височината на <b>екватора на ооцита</b> (около 78 µm над дъното), иначе смукането не го хваща; извън това ниво тя е размазана.</p>
     <p class="hand-line" id="helpHand"></p>
     <h3>Задача, до <span data-lim="3">60 секунди</span> на клетка</h3>
@@ -1307,6 +1314,8 @@ let EASY_START3 = true;
 // 27.11 (тестерите): [stage3] roll = no - ооцитът се върти само като часовник (около оста, перпендикулярна на зрителното
 // поле); телцето е на екватора и винаги се вижда. yes - и търкаляне (телцето може да е над или под фокуса).
 let ROLL3 = true;
+// 06.12 (Тихомир): при въртене само като часовник - по-силно (плъзгане ~80 µm по ооцита ≈ 2–3 часа); [stage3] clock_roll
+let CLOCK_ROLL = 1.2;
 function clockStart(c) {                         // телцето на екватора, на случаен час, но не на 12 или 6
   for (let i = 0; i < 200; i++) { c.q = qAxisAngle([0, 0, 1], uni(0, 2 * Math.PI)); c.M = qMat(c.q); if (orientErr(pbClock(c)) >= 1.5) return; }
 }
@@ -1414,7 +1423,7 @@ function rollStep() {
       if (c.held) { warnHeld(); continue; }
       const pushing = vn < -0.3 * vtl;            // бута ооцита (не се плъзга по него): основно се мести, малко се върти
       rotateCell(c, [n[1] * vt[2] - n[2] * vt[1], n[2] * vt[0] - n[0] * vt[2], n[0] * vt[1] - n[1] * vt[0]],
-                 INJ_ROLL * (pushing ? 0.3 : 1) * vtl / ZONA_OUT);
+                 (ROLL3 ? INJ_ROLL * (pushing ? 0.3 : 1) : CLOCK_ROLL * (pushing ? 0.8 : 1)) * vtl / ZONA_OUT);
       startTimerIfReady();
       // върхът леко притиска ооцита, докато се плъзга: контактът се запазва (ооцитът следва върха настрани)
       if (vn < 0) {                                // само докато върхът натиска клетката (4.9: не залепва)
@@ -1917,7 +1926,7 @@ function zBtnLabels2() {
 }
 function updateWhere() {
   $("where").textContent = T`Етап 3: ориентиране и хващане на ооцит (${S.n === 1 ? T("1 ооцит") : S.n + T(" ооцита")}, ${S.side < 0 ? T("десняк") : T("левак")}${GAME.practice ? T(", упражнение") : ""})`;
-  $("title2").textContent = $("where").textContent + T(" · версия 4.9.1");
+  $("title2").textContent = $("where").textContent + T(" · версия 4.9.2");
 }
 function showMenu() {
   document.body.classList.remove("in-stage");
@@ -2394,6 +2403,8 @@ function drawMarks(s) {
 const HOLD_SPRITE = { w: 918, h: 626, tip: [912, 310], od: 592, src: IMG["holding"] };
 let HOLD_OD_UM = 120;                                  // външен диаметър на holding пипетата (µm), по филмчетата; rules.ini: [stage3] holding_od_um
 const BLUR_PER_UM = [0.05, 0.11, 0.17, 0.24, 0.24];    // размазване (µm) на µm извън фокуса, по обективи 4x-40x × 1,5
+// 06.12: иглата се размазва по същото правило като сперматозоидите: рязко и двете = на една височина
+const needleBlurPVP = (zTip, F, obj, s) => Math.min(1, Math.abs(Math.max(0, zTip - C3.Z_CONTACT) - (F ?? 0)) * BLUR_PER_UM[obj] * s / 10);
 const HOLD_EXT = 160;                                  // колко пиксела се продължава тръбата наляво (преди размиването)
 let holdLevels = null;
 (function loadHoldSprite() {
@@ -2646,7 +2657,9 @@ const C3 = {
   WALL_LEAVE: 0.015,                              // при ръба: колко често (1/s) се отделя от него
   SLOW_SHARE: 0.15, FAST_SHARE: 0.15, SLOW: [2, 6], FAST: [15, 24], CIRCLE_SHARE: 0.08, CIRCLE_R: 10,
   SNAP_SPEED: 35, SNAP_OK: 0.9, MIN_ANGLE: 45, STUN_SHARE: 0.2, STUN_SPEED: 5,   // 27.11: по-лесно (беше 0.75 и 55°)
-  SPEED_K: 0.5,                     // 27.11: в „Упражнение“ скоростите × 0.5 (по-лесно); в „Изпит“ - истинските
+  SPEED_K: 0.5,                     // 27.11: в „Упражнение“ скоростите × 0.5 (по-лесно)
+  EXAM_SPEED_K: 0.5,                // 06.12 (Тихомир): засега и в „Изпит“ × 0.5; 1 = истинската скорост
+  SNAP_WINDOW: 1.0,                 // 06.12: пречупване - рязко напред и назад (или назад и напред) за толкова секунди
   LOAD_MAX: 1,                                   // rules.ini [stage2] sperm_max: колко сперматозоида най-много в иглата
   // 4.9 (шефът, т. 8+): сперматозоидът е висок ~3 µm - иглата по-ниско го спира (плъзга се по нея), по-високо минава над него;
   // засмукване/изтласкване близо до него го мести и завърта (побутване), до NUDGE_R µm от върха, с NUDGE µm/s при върха
@@ -2670,7 +2683,7 @@ function segDist(p, a, b) {
 function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 const uni = (a, b) => a + Math.random() * (b - a);
 
-const speedK3 = () => GAME.practice ? C3.SPEED_K : 1;   // 27.11: по-бавно само в „Упражнение“
+const speedK3 = () => GAME.practice ? C3.SPEED_K : C3.EXAM_SPEED_K;   // [stage2] practice_ / exam_speed_factor
 class Sperm {
   constructor(pos, morph, motile) {
     this.pos = pos; this.heading = uni(0, 2 * Math.PI); this.speed = uni(...C3.SPEED);
@@ -2714,6 +2727,9 @@ class Sperm {
   tailEnd(t) { const p = this.body(t).pts; return p[p.length - 1]; }
   updateFree(dt) {
     if (!this.motile && !this.inside && !this.pin) this.z = Math.max(0, (this.z || 0) - C3.SINK * dt);   // потъва
+    if (this.pin && this.motile && !this.inside) {                   // притиснат: мърда на място (06.12)
+      this.heading = this.pin.h0 + 0.1 * Math.sin(T3.t * 11 + this.pos[0]); return;
+    }
     if (!this.motile || this.inside || this.pin) return;              // притиснатата опашка го държи на място
     // нагоре-надолу: наклонът се мени случайно и се връща към хоризонтала; в дъното и горе се обръща
     // до дъното се задържат (плуват по повърхността, както край стената); рядко се откъсват нагоре
@@ -2787,7 +2803,7 @@ function newDrop3() {
   T3.pen = newPen("s2");
   if (typeof pend3 !== "undefined") pend3 = [0, 0];
   $("toast3").hidden = true;
-  T3.cam = [0, 0]; T3.off = [0, 0]; T3.prevTip = tip3();
+  T3.cam = [0, 0]; T3.off = [0, 0]; T3.prevTip = tip3(); T3.prevZ = T3.z;
   T3.sperm = makeSperm(T3.n, Math.max(4, T3.load)); T3.t = 0;
   T3.z = C3.Z_START; T3.flow = 0;
   T3.session = { t: 0, state: "ready", attempts: 0 };
@@ -2830,8 +2846,8 @@ function checkPress(a, b) {
         const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1];
         const ang = Math.acos(Math.min(1, Math.abs(dx) / Math.max(1e-6, Math.hypot(dx, dy)))) * 180 / Math.PI;
         if (ang < C3.MIN_ANGLE) { angleHint3(); break; }
-        // опашката е притисната към дъното: сперматозоидът спира; пречупва се с рязко движение назад
-        s.pin = { f: i / (pts.length - 1), at: [...b] }; s.snapV = 0;
+        // опашката е притисната към дъното: сперматозоидът мърда на място; пречупва се с движение напред и назад
+        s.pin = { f: i / (pts.length - 1), at: [...b], h0: s.heading, dir: 0, t0: 0, bf: bendF3() }; s.snapV = 0;
         break;
       }
     }
@@ -2846,18 +2862,35 @@ function dropStep3(b) {
     events3.push([[T("Иглата излезе от капката в маслото!"), T("Върни я в PVP капката.")], "err"]);
   }
 }
+const bendF3 = () => { const b = !$("stage5").hidden ? S5.bend : T3.bend; return (b && b.f) || 0; };
+let lastSnapHint = -1e9;
+function snapHint3() {
+  const now = performance.now();
+  if (now - lastSnapHint > 3000) { lastSnapHint = now; events3.push([[T("Само едно движение не стига."), T("Направи рязко движение напред и веднага назад (или назад и напред).")], "info"]); }
+}
 function angleHint3() {
   const now = performance.now();
   if (now - lastAngleHint > 3000) { lastAngleHint = now; events3.push([[T("Иглата трябва да е почти напречно на опашката."), T("Изчакай сперматозоида да се обърне или го побутни.")], "info"]); }
 }
 // притиснатата опашка: рязко движение на иглата назад или напред по оста ѝ я пречупва (докторът, 25.11)
 function pinStep3(dt) {
-  const tp = tip3(), back = Math.abs(side3() * (tp[0] - T3.prevTip[0])) / Math.max(dt, 1e-3);
+  const tp = tip3(), v = side3() * (tp[0] - T3.prevTip[0]) / Math.max(dt, 1e-3);   // + напред (към върха), - назад
+  const bf = bendF3();
   for (const s of T3.sperm) {
     if (!s.pin) continue;
-    s.snapV = s.snapV * 0.6 + back * 0.4;
-    const away = Math.hypot(tp[0] - s.pin.at[0], tp[1] - s.pin.at[1]);
-    if (s.snapV >= C3.SNAP_SPEED && pressed3()) {
+    // плъзгането на иглата по дъното (натиск надолу) не е движение на ръката: не се брои за пречупване
+    if (bf !== s.pin.bf) { s.pin.bf = bf; s.pin.at = [...tp]; s.snapV = 0; continue; }
+    s.snapV = s.snapV * 0.6 + v * 0.4;
+    const ax = Math.abs(tp[0] - s.pin.at[0]), ay = Math.abs(tp[1] - s.pin.at[1]);
+    const away = ay > 6 || ax > 30;                       // по оста иглата може да се движи напред-назад
+    const sharp = Math.abs(s.snapV) >= C3.SNAP_SPEED, sg = Math.sign(s.snapV);
+    if (s.pin.dir && T3.t - s.pin.t0 > C3.SNAP_WINDOW) { s.pin.dir = 0; snapHint3(); }   // само едно движение
+    let snap = false;
+    if (sharp && pressed3()) {
+      if (!s.pin.dir) { s.pin.dir = sg; s.pin.t0 = T3.t; }
+      else if (sg === -s.pin.dir) snap = true;           // второто движение - в обратна посока
+    }
+    if (snap) {
       const f = s.pin.f; s.pin = null;
       if (f < C3.IMMOB_ZONE[0]) {
         s.damaged = true; s.motile = false; penalize(T3.pen, "damaged");
@@ -2865,13 +2898,13 @@ function pinStep3(dt) {
       } else if (f > C3.IMMOB_ZONE[1]) {
         events3.push([[T("Твърде далеч от главата: опашката не се пречупи."), T("Притисни по-близо до главата и опитай пак.")], "warn"]);
       } else if (Math.random() > C3.SNAP_OK) {
-        events3.push([[T("Опашката не се пречупи – опитай пак."), T("Притисни я към дъното и дръпни иглата рязко назад или напред.")], "warn"]);
+        events3.push([[T("Опашката не се пречупи – опитай пак."), T("Спусни иглата отгоре върху опашката и направи рязко движение напред и назад.")], "warn"]);
       } else {
         s.immobilized = true; s.motile = false; s.kinkS = f * s.tailLen(); s.kinkDir = Math.random() < 0.5 ? -1 : 1;
         s.stunned = Math.random() < C3.STUN_SHARE;             // понякога е само зашеметен
         events3.push([[T("Опашката е пречупена: сперматозоидът е обездвижен!"), T("Сега го засмучи с опашката напред.")], "ok"]);
       }
-    } else if (!pressed3() || away > 6) s.pin = null;          // иглата се вдигна или отмести бавно: пуска го
+    } else if (!pressed3() || away) s.pin = null;              // иглата се вдигна или отмести: пуска го
   }
 }
 // зашеметеният сперматозоид в иглата плува към върха; засмукването го задържа; ако излезе - пак е подвижен
@@ -3056,7 +3089,7 @@ function evaluate3() {
   if (s.morph !== "normal") p.push(T`Морфологията не е нормална (${MORPH[s.morph]}): изтласкай и избери друг.`);
   if (!s.wasMotile) p.push(T("Сперматозоидът е бил неподвижен от начало (вероятно нежизнеспособен)."));
   if (s.damaged) p.push(T("Сперматозоидът е повреден (притисната глава или средна част)."));
-  else if (s.wasMotile && !s.immobilized) p.push(T("Не е обездвижен: спусни върха до дъното напречно на опашката, близо до главата, и дръпни иглата рязко назад."));
+  else if (s.wasMotile && !s.immobilized) p.push(T("Не е обездвижен: спусни върха отгоре върху опашката (напречно, близо до главата) и направи рязко движение напред и назад."));
   if (s.dirIn < 0) p.push(T("Влязъл е с главата напред: трябва с опашката напред."));
   else if (s.uHead < C3.HEAD_MIN) p.push(T("Главата е още на върха: засмучи още малко."));
   else if (s.uHead > C3.HEAD_MAX) p.push(T`Твърде навътре (${s.uHead.toFixed(0)} µm): изтласкай малко.`);
@@ -3243,7 +3276,7 @@ window.S3open = S3open;
 function updLoadUI() { renderCnt(); }                 // числата в менюто: виж CNT
 function where3() {
   $("where").textContent = T`Етап 2: сперматозоидът (${T3.n} сперматозоида${T3.load > 1 ? T`, ${T3.load} в иглата` : ""}, ${S.side < 0 ? T("десняк") : T("левак")}${GAME.practice ? T(", упражнение") : ""})`;
-  $("title3").textContent = $("where").textContent + T(" · версия 4.9.1");
+  $("title3").textContent = $("where").textContent + T(" · версия 4.9.2");
 }
 $("rb3Menu").onclick = () => showMenu();
 $("rb3Help").onclick = () => S3open();
@@ -3395,7 +3428,7 @@ function drawInside(sp) {
 function drawPipette3() {
   // общата игла; фокусът е на дъното: колкото по-високо е върхът, толкова по-размазана е
   const [tx, ty] = w2s3(...tip3());
-  drawNeedle(ctx3, { tx, ty, sd: side3(), s: scale3(), blur: Math.min(1, Math.abs(T3.z - (T3.F ?? 0)) / C3.Z_BLUR), W: W3, pressedDot: pressed3(), ...needleLook(T3.bend) });
+  drawNeedle(ctx3, { tx, ty, sd: side3(), s: scale3(), blur: needleBlurPVP(T3.z, T3.F, T3.obj, scale3()), W: W3, pressedDot: pressed3(), ...needleLook(T3.bend) });
 }
 function draw3() {
   const g = ctx3, s = scale3();
@@ -3499,7 +3532,9 @@ function sim3(dt, fine) {
       const b = tip3();
       if (pressed3() && accepts3()) {
         const sd = side3();
-        checkPress([T3.prevTip[0], T3.prevTip[1]], [b[0], b[1]]);   // само върхът; тялото на иглата ги бута настрани (11.11)
+        // 06.12 (Тихомир): иглата слиза ОТГОРЕ върху опашката - само в мига, в който върхът стигне дъното; ако върхът
+        // вече е долу и се плъзга встрани, само бута сперматозоида (на неговата височина е) - не го притиска и не го чупи
+        if ((T3.prevZ ?? 99) > C3.Z_CONTACT) checkPress([b[0], b[1]], [b[0], b[1]]);
         for (const sp of T3.sperm) if (sp.pin) T3.bottomDrag = 0;     // при рязането влаченето не се брои
         // на живо върхът не се влачи по дъното при гонене - само кратко движение при рязането
         T3.bottomDrag += Math.hypot(b[0] - T3.prevTip[0], b[1] - T3.prevTip[1]);
@@ -3510,7 +3545,7 @@ function sim3(dt, fine) {
         }
       } else T3.bottomDrag = 0;
       if (accepts3()) { pinStep3(dt); stunStep3(dt); dropStep3(b); }
-      T3.prevTip = b;
+      T3.prevTip = b; T3.prevZ = T3.z;
       if (accepts3()) flow3(dt, fine);
 }
 requestAnimationFrame(frame3);
@@ -3585,7 +3620,7 @@ function queueStep4(delta) {
 }
 function where4() {
   $("where").textContent = T`Етап 4: инжектиране (${U.n > 1 ? T`${U.n} ооцита, ` : ""}${U.load > 1 ? T`${U.load} в иглата, ` : ""}${S.side < 0 ? T("десняк") : T("левак")}${GAME.practice ? T(", упражнение") : ""})`;
-  $("title4").textContent = $("where").textContent + T(" · версия 4.9.1");
+  $("title4").textContent = $("where").textContent + T(" · версия 4.9.2");
 }
 function start4() { if (U.session.state === "ready") U.session.state = "running"; }
 function toast4(lines, kind, ms) {
@@ -4031,7 +4066,7 @@ function newCell5() {
 }
 function where5() {
   $("where").textContent = T`Етап 5: цялата процедура (${S.side < 0 ? T("десняк") : T("левак")}${GAME.practice ? T(", упражнение") : ""})`;
-  $("title5").textContent = $("where").textContent + T(" · версия 4.9.1");
+  $("title5").textContent = $("where").textContent + T(" · версия 4.9.2");
 }
 function start5() { if (S5.session.state === "ready") S5.session.state = "running"; }
 function toast5(lines, kind, ms) {
@@ -4318,7 +4353,7 @@ function draw5() {
   const list = S5.phase === "pvp" ? insideList().map(x => x.uHead)
              : [...(!U.sperm.out && !U.sperm.none ? [U.sperm.u] : []), ...S5.queue.map(q => q.u)];
   const [ntx, nty] = w2s4(U.tip[0], U.tip[1]);
-  drawNeedle(g, { tx: ntx, ty: nty, sd: sd4(), s, blur: Math.min(1, Math.abs(U.z - FOCUS4) / 25), W: W4, cyto: U.cyto, sperm: list, ...needleLook(S5.bend) });
+  drawNeedle(g, { tx: ntx, ty: nty, sd: sd4(), s, blur: S5.phase === "pvp" ? needleBlurPVP(S5.Z, S5.F, S5.obj, s) : Math.min(1, Math.abs(U.z - FOCUS4) / 25), W: W4, cyto: U.cyto, sperm: list, ...needleLook(S5.bend) });
   vignetteScale4(g, s);
   [ctx4, W4, H4, U.obj] = keep4; OFF4 = keep4[4]; FOCUS4 = keep4[5];
   if (!S5.held) { U.tip = keep4[6]; U.z = keep4[7]; }
@@ -4548,7 +4583,7 @@ function newEx1() {
 }
 function where1() {
   $("where").textContent = T`Етап 1: преценка на ооцитите (${Q.items.length} ${Q.items.length === 1 ? T("ооцит") : T("ооцита")}${GAME.practice ? T(", упражнение") : ""})`;
-  $("title1").textContent = $("where").textContent + T(" · версия 4.9.1");
+  $("title1").textContent = $("where").textContent + T(" · версия 4.9.2");
 }
 /* ---------------- оценката в дясната лента */
 (function buildAnom1() {
@@ -4738,7 +4773,7 @@ function Q1open() { Q.paused = true; $("help1").hidden = false; $("help1Close").
 function Q1close() { $("help1").hidden = true; Q.paused = false; }
 $("help1Close").onclick = () => Q1close();
 // „Какво ново“: от бутона в менюто; при първо отваряне на нова версия се показва веднъж само (4.9)
-const NEWS_VER = "4.9.1";                          // сменя се при всяко допълване - прозорецът се показва пак веднъж
+const NEWS_VER = "4.9.2";                          // сменя се при всяко допълване - прозорецът се показва пак веднъж
 function newsOpen() { $("news").hidden = false; $("newsClose").focus(); }
 function newsClose() { $("news").hidden = true; try { localStorage.setItem("icsi_news", NEWS_VER); } catch (e) { /* няма достъп */ } }
 $("menuNews").onclick = newsOpen; $("newsClose").onclick = newsClose;
@@ -5047,6 +5082,7 @@ function applyRules(r) {
   AUTO_NEXT_S = num("general", "auto_next_s", 0, 30, AUTO_NEXT_S);
   C3.SPEED = [num("stage2", "sperm_speed_min", 0, 100, C3.SPEED[0]), num("stage2", "sperm_speed_max", 0, 100, C3.SPEED[1])];
   C3.SPEED_K = num("stage2", "practice_speed_factor", 0.05, 3, C3.SPEED_K);
+  C3.EXAM_SPEED_K = num("stage2", "exam_speed_factor", 0.05, 3, C3.EXAM_SPEED_K);
   C3.DEPTH = num("stage2", "drop_depth_um", 20, 300, C3.DEPTH);
   C3.BOTTOM_SHARE = num("stage2", "bottom_share", 0, 1, C3.BOTTOM_SHARE);
   C3.NORMAL_SHARE = num("stage2", "normal_share", 0, 1, C3.NORMAL_SHARE);
@@ -5066,6 +5102,7 @@ function applyRules(r) {
   CAPTURE = num("stage3", "capture_um", 5, 200, CAPTURE);
   { const v = (r.stage3 || {}).practice_easy_start; if (v != null) EASY_START3 = /^(yes|да|1|true|on)$/i.test(String(v).trim()); }
   { const v = (r.stage3 || {}).roll; if (v != null) ROLL3 = /^(yes|да|1|true|on)$/i.test(String(v).trim()); }
+  CLOCK_ROLL = num("stage3", "clock_roll", 0.1, 5, CLOCK_ROLL);
   const sc = r.scoring || {}, n = (k, cur) => { const v = parseFloat(sc[k] ?? ""); return Number.isFinite(v) && v >= 0 ? v : cur; };
   SCORE.start = n("start_points", SCORE.start); SCORE.pass = n("pass_score", SCORE.pass);
   for (const k of Object.keys(SCORE.s2)) SCORE.s2[k] = n("sperm_" + k, SCORE.s2[k]);
