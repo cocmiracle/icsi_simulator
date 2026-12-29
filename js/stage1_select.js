@@ -91,7 +91,7 @@ function newEx1() {
 }
 function where1() {
   $("where").textContent = T`Етап 1: преценка на ооцитите (${Q.items.length} ${Q.items.length === 1 ? T("ооцит") : T("ооцита")}${GAME.practice ? T(", упражнение") : ""})`;
-  $("title1").textContent = $("where").textContent + T(" · версия 4.11");
+  $("title1").textContent = $("where").textContent + T(" · версия 4.11.1");
 }
 /* ---------------- оценката в дясната лента */
 (function buildAnom1() {
@@ -281,7 +281,7 @@ function Q1open() { Q.paused = true; $("help1").hidden = false; $("help1Close").
 function Q1close() { $("help1").hidden = true; Q.paused = false; }
 $("help1Close").onclick = () => Q1close();
 // „Какво ново“: от бутона в менюто; при първо отваряне на нова версия се показва веднъж само (4.9)
-const NEWS_VER = "4.11";                          // сменя се при всяко допълване - прозорецът се показва пак веднъж
+const NEWS_VER = "4.11.1";                          // сменя се при всяко допълване - прозорецът се показва пак веднъж
 function newsOpen() { $("news").hidden = false; $("newsClose").focus(); }
 function newsClose() { $("news").hidden = true; try { localStorage.setItem("icsi_news", NEWS_VER); } catch (e) { /* няма достъп */ } }
 $("menuNews").onclick = newsOpen; $("newsClose").onclick = newsClose;

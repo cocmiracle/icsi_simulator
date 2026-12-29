@@ -53,7 +53,7 @@ function newCell4() {
   U.pb = U.pb === 12 ? 6 : U.pb === 6 ? 12 : (Math.random() < 0.5 ? 12 : 6);      // 4.10: при всеки опит - другото положение
   const jit = (Math.random() * 2 - 1) * C4.PB_JITTER * Math.PI / 180;           // и малко встрани от 12 / 6
   U.cell = makeCell([0, 0], 900); U.cell.q = qMul(qAxisAngle([0, 0, 1], jit), U.pb === 6 ? [1, 0, 0, 0] : qAxisAngle([0, 0, 1], Math.PI)); U.cell.M = qMat(U.cell.q);
-  U.reout = false; U.bend = {};
+  U.reout = false; U.bend = {}; U.shard = null;
   if (rStart()) {                                         // 4.10: случаен старт - на фокус е ооцитът (с holding пипетата) или иглата
     U.obj = rPick(OBJ.length); U.z = Math.max(5, Math.min(160, C4.EQ + rOff()));
     if (rFocus()) U.F = Math.random() < 0.5 ? C4.EQ : U.z;
@@ -68,6 +68,7 @@ const PIP4 = new Needle({ o: () => U, zKey: "z", bendKey: "bend", label: v => T`
 function breakNeedle4() {
   // счупена игла: сперматозоидите в нея се губят; оценката за етапа е Слаб 2 (както в етапи 2, 3 и 5)
   penalize(U.pen, "needle_broken");
+  U.shard = newShard(U.tip, sd4(), 14, 2.5);             // 4.11: отчупеното парче на дъното
   U.sperm = { u: 0, out: false, none: true, loc: null, pos: null }; U.queue = []; U.cyto = 0;
   if (!brokenBig(T("Иглата се счупи от натиска в дъното."), "s4")) toast4([T("Иглата се счупи от натиска в дъното!"), T("Сперматозоидите в нея са изгубени. След малко ще бъде сменена с нова.")], "err", 3000);
   U.bend.onSwap = () => {
@@ -99,7 +100,7 @@ function queueStep4(delta) {
 }
 function where4() {
   $("where").textContent = T`Етап 4: инжектиране (${U.n > 1 ? T`${U.n} ооцита, ` : ""}${U.load > 1 ? T`${U.load} в иглата, ` : ""}${S.side < 0 ? T("десняк") : T("левак")}${GAME.practice ? T(", упражнение") : ""})`;
-  $("title4").textContent = $("where").textContent + T(" · версия 4.11");
+  $("title4").textContent = $("where").textContent + T(" · версия 4.11.1");
 }
 function start4() { if (U.session.state === "ready") U.session.state = "running"; }
 function toast4(lines, kind, ms) {
@@ -351,6 +352,7 @@ function draw4() {
   const hsd = -sd4(), [htx, hty] = w2s4(hsd * (C4.ZONA_OUT + 1), 0);
   drawHoldAt(g, htx, hty, hsd > 0, s, Math.abs(C4.EQ - FOCUS4), U.obj);
   drawOocyte4(g, s);
+  if (U.shard) { const [px, py] = w2s4(...U.shard.pos); drawShard(g, px, py, U.shard, s, Math.min(1, Math.abs(FOCUS4) / 60)); }
   drawNeedle4(g, s);
   vignetteScale4(g, s);
   hudStage(g, H4, "s4");

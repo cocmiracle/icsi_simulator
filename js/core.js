@@ -177,3 +177,41 @@ function makeCell(pos, nGran) {
   if (!ROLL3) clockStart(c);                     // [stage3] roll = no: телцето на екватора (и в етап 5)
   return c;
 }
+
+// размиване на снимка (иглата, holding пипетата, ооцитът); в core.js от 4.11, защото снимките може да се заредят,
+// преди да са заредени по-късните файлове (тогава иглата се рисуваше без снимката)
+function blurCanvas(src, r) {
+  // кутийно размиване (3 минавания), с поле около картинката, за да може да се разлее навън
+  const p = Math.ceil(r * 3), c = document.createElement("canvas");
+  c.width = src.width + 2 * p; c.height = src.height + 2 * p;
+  const g = c.getContext("2d"); g.drawImage(src, p, p);
+  if (r < 1) return { c, p, r };
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data, w = c.width, h = c.height;
+  // умножаване по прозрачността, за да няма тъмни ореоли по ръба
+  const buf = new Float32Array(d.length), tmp = new Float32Array(d.length);
+  for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255; buf[i] = d[i] * a; buf[i + 1] = d[i + 1] * a; buf[i + 2] = d[i + 2] * a; buf[i + 3] = d[i + 3]; }
+  for (let pass = 0; pass < 3; pass++) {
+    for (let y = 0; y < h; y++) for (let ch = 0; ch < 4; ch++) {
+      const row = y * w; let acc = 0;
+      for (let x = -r; x <= r; x++) acc += buf[(row + Math.min(w - 1, Math.max(0, x))) * 4 + ch];
+      for (let x = 0; x < w; x++) {
+        tmp[(row + x) * 4 + ch] = acc / (2 * r + 1);
+        acc += buf[(row + Math.min(w - 1, x + r + 1)) * 4 + ch] - buf[(row + Math.max(0, x - r)) * 4 + ch];
+      }
+    }
+    for (let x = 0; x < w; x++) for (let ch = 0; ch < 4; ch++) {
+      let acc = 0;
+      for (let y = -r; y <= r; y++) acc += tmp[(Math.min(h - 1, Math.max(0, y)) * w + x) * 4 + ch];
+      for (let y = 0; y < h; y++) {
+        buf[(y * w + x) * 4 + ch] = acc / (2 * r + 1);
+        acc += tmp[(Math.min(h - 1, y + r + 1) * w + x) * 4 + ch] - tmp[(Math.max(0, y - r) * w + x) * 4 + ch];
+      }
+    }
+  }
+  for (let i = 0; i < d.length; i += 4) {
+    const a = buf[i + 3], inv = a > 0 ? 255 / a : 0;
+    d[i] = buf[i] * inv; d[i + 1] = buf[i + 1] * inv; d[i + 2] = buf[i + 2] * inv; d[i + 3] = a;
+  }
+  g.putImageData(im, 0, 0);
+  return { c, p, r };
+}

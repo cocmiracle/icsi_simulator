@@ -22,6 +22,9 @@ async def main(root, port):
         await pg.add_init_script(INIT)
         await pg.goto(f"http://localhost:{port}/index.html#lang=bg"); await pg.wait_for_timeout(1200)
         await pg.evaluate("__tick(5); newsClose()")
+        # снимките (игла, holding пипета, ооцит) са заредени - 4.11: преди иглата понякога се рисуваше без снимката
+        imgs = await pg.evaluate("[!!needleLevels, !!holdLevels, !!oocPhoto]")
+        ok("снимките са заредени (игла, holding, ооцит)", "-", all(imgs), str(imgs))
         for key, btn, downs in STG:
             for ni, down in enumerate(downs):
                 for practice in ("true", "false"):
@@ -80,6 +83,35 @@ async def main(root, port):
             const te = s.tailEnd(T3.t), tp = tip3(); T3.off[0] += te[0] + 12 - tp[0]; T3.off[1] += te[1] - tp[1];
             const c = aspCandidate(); return !!c && c.s === s; })()""")
         ok("засмукване: 12 µm встрани и 12 µm по-високо", "t3", got)
+        # засмукване на подвижен сперматозоид откъм опашката и откъм главата, от 4 посоки (етап 2)
+        got = 0
+        for end in ("tail", "head"):
+            for side in (0, 90, 180, 270):
+                await open_stage(pg, "startStage3", "true")
+                await pg.evaluate(f"""(() => {{ const s = T3.sperm.find(x => x.motile && !x.inside && (x.z||0) < 1); window._s = s;
+                    T3.z = C3.Z_CONTACT + (s.z||0) + 1; const P = '{end}' === 'tail' ? s.tailEnd(T3.t) : s.pos, a = {side} * Math.PI / 180, tp = tip3();
+                    T3.off[0] += P[0] + 8 * Math.cos(a) - tp[0]; T3.off[1] += P[1] + 8 * Math.sin(a) - tp[1]; }})()""")
+                await pg.keyboard.down(" "); await pg.evaluate("__tick(90)"); await pg.keyboard.up(" ")
+                got += await pg.evaluate("_s.inside ? 1 : 0")
+        ok("засмукване на подвижен (опашка / глава, 8 посоки)", "t3", got >= 7, f"{got} от 8")
+        # „в повече“ се брои по веднъж за сперматозоид, дори да излиза и влиза при върха (клипа на Тихомир, 4.11.1)
+        await open_stage(pg, "startStage3", "true")
+        await pg.evaluate("""(() => { start3(); const ms = T3.sperm.filter(x => x.motile && !x.inside); const a = ms[0]; a.inside = true; a.dirIn = -1; a.uHead = 300;
+            const s = ms[1]; T3.z = C3.Z_CONTACT + (s.z||0) + 1; const P = s.tailEnd(T3.t), tp = tip3(); T3.off[0] += P[0] + 5 - tp[0]; T3.off[1] += P[1] - tp[1]; })()""")
+        for _ in range(10):
+            await pg.keyboard.down(" "); await pg.evaluate("__tick(15)"); await pg.keyboard.up(" "); await pg.evaluate("__tick(20)")
+        n = await pg.evaluate("(T3.pen.n || {}).extra_sperm || 0")
+        ok("„засмукан в повече“ – по веднъж", "t3", n <= 1, f"{n} пъти")
+        # отчупено парче на дъното след счупване (етапи 2, 3, 4)
+        for key, btn, js in (("t3", "startStage3", "T3.shard"), ("s3", "startStage2", "S.shardInj"), ("s4", "startStage4", "U.shard")):
+            await open_stage(pg, btn, "true")
+            n = f"STAGES.{key}.needles()[{1 if key == 's3' else 0}]"
+            if key == "s3": await pg.evaluate("S.activePip = 'inj'")
+            await pg.evaluate(f"{n}.z = {n}.floor() + 1")
+            k = "o" if key in ("s3", "s4") else "e"
+            await pg.keyboard.down(k); await pg.evaluate("__tick(240)"); await pg.keyboard.up(k)
+            ok("отчупено парче на дъното", key, await pg.evaluate(f"!!{js}"))
+            await pg.evaluate("bigErrClose()")
         # случаен старт: holding пипетата само над екватора (етап 3)
         bad = 0
         for i in range(20):

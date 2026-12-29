@@ -69,7 +69,7 @@ const injSide = () => -S.side;                  // инжекционната п
 const injOn = () => ROT3 !== "button";
 function newSession() {
   S.F = Z2_EQ;                                           // фокусът: на екватора на ооцита
-  HOLD3.reset(); INJ3.reset();                   // 4.10.1: нова клетка - здрави пипети (без натиск от предишната)
+  HOLD3.reset(); INJ3.reset(); S.shardHold = S.shardInj = null;                   // 4.10.1: нова клетка - здрави пипети (без натиск от предишната)
   S.pen = newPen("s3"); S.lastPen = null;
   if (typeof pend2 !== "undefined") { pend2.hold = [0, 0]; pend2.inj = [0, 0]; }
   if ($("toast")) $("toast").hidden = true;
@@ -310,6 +310,7 @@ function farHint2(d) {
 let lastZHint2 = -1e9;
 function breakNeedle2() {
   penalize(S.pen, "needle_broken");
+  S.shardInj = newShard(S.inj, -S.side, 14, 2.5);         // 4.11: отчупеното парче на дъното
   if (brokenBig(T("Инжекционната игла се счупи от натиска в дъното."), "s3")) { S.bendInj.onSwap = () => { S.zi = Z2_EQ + 40; S.injPrev = [S.inj[0], S.inj[1], S.zi]; }; return; }
   toast([T("Иглата се счупи от натиска в дъното!"), T("След малко ще бъде сменена с нова, вдигната над дъното.")], "err", 2600);
   S.bendInj.onSwap = () => { S.zi = Z2_EQ + 40; S.injPrev = [S.inj[0], S.inj[1], S.zi]; toast([T("Иглата е сменена с нова.")], "info", 2000); };
@@ -322,6 +323,7 @@ const INJ3 = new Needle({ o: () => S, zKey: "zi", bendKey: "bendInj", label: v =
   fresh: () => ({ onSwap: () => toast([T("Иглата е сменена с нова.")], "info", 2000) }) });
 function breakHold2() {
   penalize(S.pen, "holding_broken");
+  S.shardHold = newShard([tipX(), S.pip[1]], S.side, HOLD_BROKEN_UM, 22);   // 4.11: отчупеното парче на дъното
   for (const c of S.cells) c.held = false; S.suction = false;
   S.bendHold.onSwap = () => { S.z = Math.max(HOLD_FLOOR2, Z2_EQ) + 40; toast([T("Holding пипетата е сменена с нова, вдигната над дъното.")], "info", 2200); };
   if (brokenBig(T("Holding пипетата се счупи от натиска в дъното."), "s3")) return;
@@ -697,7 +699,7 @@ function zBtnLabels2() {
 }
 function updateWhere() {
   $("where").textContent = T`Етап 3: ориентиране и хващане на ооцит (${S.n === 1 ? T("1 ооцит") : S.n + T(" ооцита")}, ${S.side < 0 ? T("десняк") : T("левак")}${GAME.practice ? T(", упражнение") : ""})`;
-  $("title2").textContent = $("where").textContent + T(" · версия 4.11");
+  $("title2").textContent = $("where").textContent + T(" · версия 4.11.1");
 }
 function showMenu() {
   document.body.classList.remove("in-stage");
@@ -884,6 +886,7 @@ function draw() {
   ctx.fillStyle = C.medium; ctx.fill();
   ctx.lineWidth = Math.max(2, 3 * s); ctx.strokeStyle = C.dropEdge; ctx.stroke();
 
+  for (const sh of [S.shardHold, S.shardInj]) if (sh) { const [px, py] = w2s(...sh.pos); drawShard(ctx, px, py, sh, s, Math.min(1, Math.abs(S.F ?? Z2_EQ) / 60)); }
   for (const c of S.cells) drawOocyte(c, s);
   drawMarks(s);
   drawPipette(s);
@@ -1067,41 +1070,6 @@ let holdLevels = null;
   };
   img.src = HOLD_SPRITE.src;
 })();
-function blurCanvas(src, r) {
-  // кутийно размиване (3 минавания), с поле около картинката, за да може да се разлее навън
-  const p = Math.ceil(r * 3), c = document.createElement("canvas");
-  c.width = src.width + 2 * p; c.height = src.height + 2 * p;
-  const g = c.getContext("2d"); g.drawImage(src, p, p);
-  if (r < 1) return { c, p, r };
-  const im = g.getImageData(0, 0, c.width, c.height), d = im.data, w = c.width, h = c.height;
-  // умножаване по прозрачността, за да няма тъмни ореоли по ръба
-  const buf = new Float32Array(d.length), tmp = new Float32Array(d.length);
-  for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255; buf[i] = d[i] * a; buf[i + 1] = d[i + 1] * a; buf[i + 2] = d[i + 2] * a; buf[i + 3] = d[i + 3]; }
-  for (let pass = 0; pass < 3; pass++) {
-    for (let y = 0; y < h; y++) for (let ch = 0; ch < 4; ch++) {
-      const row = y * w; let acc = 0;
-      for (let x = -r; x <= r; x++) acc += buf[(row + Math.min(w - 1, Math.max(0, x))) * 4 + ch];
-      for (let x = 0; x < w; x++) {
-        tmp[(row + x) * 4 + ch] = acc / (2 * r + 1);
-        acc += buf[(row + Math.min(w - 1, x + r + 1)) * 4 + ch] - buf[(row + Math.max(0, x - r)) * 4 + ch];
-      }
-    }
-    for (let x = 0; x < w; x++) for (let ch = 0; ch < 4; ch++) {
-      let acc = 0;
-      for (let y = -r; y <= r; y++) acc += tmp[(Math.min(h - 1, Math.max(0, y)) * w + x) * 4 + ch];
-      for (let y = 0; y < h; y++) {
-        buf[(y * w + x) * 4 + ch] = acc / (2 * r + 1);
-        acc += tmp[(Math.min(h - 1, y + r + 1) * w + x) * 4 + ch] - tmp[(Math.max(0, y - r) * w + x) * 4 + ch];
-      }
-    }
-  }
-  for (let i = 0; i < d.length; i += 4) {
-    const a = buf[i + 3], inv = a > 0 ? 255 / a : 0;
-    d[i] = buf[i] * inv; d[i + 1] = buf[i + 1] * inv; d[i + 2] = buf[i + 2] * inv; d[i + 3] = a;
-  }
-  g.putImageData(im, 0, 0);
-  return { c, p, r };
-}
 const HOLD_BROKEN_UM = 30;                                   // 4.11: колко по-къса се вижда счупената holding пипета
 function drawHoldingSprite(s) {
   if (!holdLevels) return false;

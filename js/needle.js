@@ -160,6 +160,22 @@ function drawNeedle(g, o) {
   }
 }
 
+/* ---------------- отчупеното парче (4.11, Тихомир 28.12: „не се вижда отчупената част“) */
+// Пада на дъното до счупения връх и стои там до „Ново упражнение“. pos - в координатите на етапа; L - дължина, w - половин
+// дебелина (µm); dir - накъде е била иглата (+1 / -1 по x); blur 0..1 - извън фокуса е по-блед
+function newShard(tip, dir, L, w) { const off = (Math.random() < 0.5 ? -1 : 1) * (w + 4 + Math.random() * 4);
+  return { pos: [tip[0] + dir * L * 0.55, tip[1] + off], ang: (Math.random() - 0.5) * 0.6, L, w }; }
+function drawShard(g, px, py, sh, s, blur = 0) {
+  const L = sh.L * s, w = Math.max(1.5, sh.w * s);
+  g.save(); g.translate(px, py); g.rotate(sh.ang); g.globalAlpha = Math.max(0.35, 1 - 0.6 * blur);
+  g.fillStyle = "rgba(214,218,206,0.85)"; g.strokeStyle = "rgba(40,42,38,0.85)"; g.lineWidth = Math.max(1, 0.4 * s);
+  g.beginPath(); g.moveTo(-L / 2, -w); g.lineTo(L / 2 - 0.15 * L, -w * 0.8); g.lineTo(L / 2, -w * 0.2); g.lineTo(L / 2 - 0.1 * L, w * 0.3);
+  g.lineTo(L / 2 - 0.05 * L, w * 0.9); g.lineTo(-L / 2 + 0.08 * L, w); g.lineTo(-L / 2, w * 0.2); g.closePath(); g.fill(); g.stroke();
+  if (sh.w > 6) { g.strokeStyle = "rgba(40,42,38,0.5)"; g.beginPath(); g.moveTo(-L / 2, -w * 0.35); g.lineTo(L / 2 - 0.12 * L, -w * 0.3);
+    g.moveTo(-L / 2, w * 0.35); g.lineTo(L / 2 - 0.1 * L, w * 0.3); g.stroke(); }      // луменът на holding пипетата
+  g.restore();
+}
+
 /* ---------------- обща игла / пипета (4.11) */
 // Височината се пази в състоянието на етапа (S.z, S.zi, T3.z, U.z, S5.Z) - иглата само я чете и пише, затова старият
 // код, който чете S.z и т.н., работи както досега. Натискът в дъното е в S.bendHold, S.bendInj, T3.bend, U.bend, S5.bend.

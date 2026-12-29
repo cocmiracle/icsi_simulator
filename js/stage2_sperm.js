@@ -13,7 +13,7 @@ const C3 = {
   STAGE_SPEED: 90, PIP_SPEED: 60, ASP_RANGE: 15, FLOW: 35, HEAD_MIN: 5, HEAD_MAX: 80,
   // 4.11 (Тихомир, 23.12: „засмуква само ако е точно до върха“): засмукването хваща от по-далеч - до ASP_RANGE µm от
   // върха във всяка посока (беше 10) и до ASP_Z µm по височина (беше Z_MATCH = 6). rules.ini [stage2] aspiration_*
-  ASP_Z: 15,
+  ASP_Z: 15, ASP_CAPTURE: 3,
   // скосът на иглата: най-ниската точка на скоса е ~3 µm под центъра на върха и опира дъното първа
   // иглата започва точно над дъното (гони се оттам, притиска се със спускане до 3 µm)
   Z_START: 4, Z_MAX: 60, Z_SPEED: 40, Z_CONTACT: 3.0, BEVEL_LEN: 6, Z_ASP: 6, Z_BLUR: 30, BOTTOM_DRAG: 80,
@@ -323,7 +323,7 @@ function stunStep3(dt) {
       if (ins.drift >= C3.IN_DRIFT) { ins.drift = 0; penalize(T3.pen, "in_needle_drift"); }
     }
     if (!free && !ins.stunWarned && ins.uHead > 0) { ins.stunWarned = true; events3.push([[T("Сперматозоидът е само зашеметен и плува към върха."), T("Засмуквай леко, за да го задържиш в иглата.")], "warn"]); }
-    if (ins.uHead + C3.BODY_LEN < 0) {
+    if (ins.uHead + C3.BODY_LEN < 0 && !(T3.flow > 0)) {   // 4.11: докато се засмуква, не излиза - течението е по-силно
       ins.inside = false; ins.pos = axisPoint(ins.uHead); ins.heading = Math.atan2(0, -side); ins.z = Math.max(0, T3.z - C3.Z_CONTACT);
       ins.stunned = false; ins.immobilized = false; ins.motile = true; ins.kinkS = null; ins.stunWarned = false;
       events3.push([free ? [T("Подвижният сперматозоид излезе от иглата и плува."), T("Обездвижи го, преди да го засмучеш.")]
@@ -401,13 +401,15 @@ function flow3(dt, fine) {
   const best = aspCandidate();
   if (!best) { heightHint3(); return; }
   const { s, end, d, te } = best, p = end === "head" ? s.pos : te;
-  if (d < 1.5) {
+  s.sucked = T3.t;
+  if (d < C3.ASP_CAPTURE) {                            // 4.11: 3 µm (беше 1,5 - краят на биещата опашка рядко стигаше толкова близо)
     s.inside = true; s.motile = s.motile && !s.immobilized; s.drift = 0; s.swimWarned = false;
-    if (insList.length >= T3.load) {
+    if (insList.length >= T3.load && !s.extraPen) {     // 4.11.1 (клипа на Тихомир: „в повече (475)“): по веднъж за сперматозоид
+      s.extraPen = true;
       penalize(T3.pen, "extra_sperm");
       events3.push([[T`Засмукан е сперматозоид в повече (трябват ${T3.load}).`, T("Отнемат се точки. Изтласкай излишния, ако не ти трябва.")], "warn"]);
     }
-    if (end === "tail") { s.dirIn = 1; s.uHead = -C3.BODY_LEN; }
+    if (end === "tail") { s.dirIn = 1; s.uHead = -C3.BODY_LEN + 1; }   // 4.11: опашката вече е 1 µm вътре
     else { s.dirIn = -1; s.uHead = 0; events3.push([[T("Влиза с главата напред: изтласкай"), T("и го засмучи откъм опашката.")], "warn"]); }
     return;
   }
@@ -454,7 +456,7 @@ function dragHint3() {
 }
 function bendHint3() { lastBendHint3 = performance.now(); events3.push([[T("Върхът се огъва нагоре!"), T("Още натиск ще счупи иглата: вдигни я (Q).")], "warn"]); }
 function breakNeedle3(st, setZ) {
-  if (Math.random() < 0.6) { const tp = tip3(); T3.shard = { pos: [tp[0] - side3() * 4, tp[1] + uni(-3, 3)], ang: uni(-0.4, 0.4) }; }
+  T3.shard = newShard(tip3(), side3(), 14, 2.5);       // 4.11: винаги (беше 60 %), до счупения връх
   // счупена игла: сперматозоидите в нея излизат и се губят; след малко - нова игла, вдигната над дъното
   penalize(T3.pen, "needle_broken");
   const big = brokenBig(T("Иглата се счупи от натиска в дъното."), !$("stage5").hidden ? "s5" : "t3");
@@ -709,7 +711,7 @@ window.S3open = S3open;
 function updLoadUI() { renderCnt(); }                 // числата в менюто: виж CNT
 function where3() {
   $("where").textContent = T`Етап 2: сперматозоидът (${T3.n} сперматозоида${T3.load > 1 ? T`, ${T3.load} в иглата` : ""}, ${S.side < 0 ? T("десняк") : T("левак")}${GAME.practice ? T(", упражнение") : ""})`;
-  $("title3").textContent = $("where").textContent + T(" · версия 4.11");
+  $("title3").textContent = $("where").textContent + T(" · версия 4.11.1");
 }
 $("rb3Menu").onclick = () => showMenu();
 $("rb3Help").onclick = () => S3open();
@@ -933,11 +935,7 @@ function draw3() {
     g.lineWidth = Math.max(2, 0.18 * R); g.strokeStyle = "rgba(55,55,48,0.75)"; g.stroke();
     g.beginPath(); g.arc(ox - R * 0.3, oy - R * 0.3, R * 0.18, 0, 2 * Math.PI); g.fillStyle = "rgba(255,255,255,0.5)"; g.fill();
   }
-  if (T3.shard) {                                   // отчупеното парче на дъното (11.11)
-    const [px, py] = w2s3(...T3.shard.pos), L = 9 * s, w = Math.max(1.5, 2.2 * s);
-    g.save(); g.translate(px, py); g.rotate(T3.shard.ang); g.fillStyle = "rgba(70,72,66,0.55)"; g.strokeStyle = "rgba(50,52,48,0.8)"; g.lineWidth = 1;
-    g.beginPath(); g.moveTo(-L / 2, -w); g.lineTo(L / 2, -w * 0.4); g.lineTo(L / 2 - 1.5 * s, 0); g.lineTo(L / 2, w * 0.5); g.lineTo(-L / 2, w); g.closePath(); g.fill(); g.stroke(); g.restore();
-  }
+  if (T3.shard) { const [px, py] = w2s3(...T3.shard.pos); drawShard(g, px, py, T3.shard, s, Math.min(1, Math.abs(T3.F ?? 0) / 30)); }   // на дъното
   const high = T3.z > 3;
   if (high) drawPipette3();                         // размазаната пипета е „зад“ фокусираните сперматозоиди
   drawFreeAll3(T3.F);
@@ -1009,11 +1007,14 @@ function frame3(now) {
 function sim3(dt, fine) {
       T3.t += dt;
       for (const sp of T3.sperm) {
-        sp.updateFree((GAME.practice || lvl2() === 1) && sp === T3.aimSp ? dt * C3.WAIT_K : dt);   // „чака“ иглата (12.12; и в „Изпит“, ниво 1 - 17.12)
+        // 4.11 (Тихомир, 28.12: „не мога да засмуча жив сперматозоид“): докато го засмуква, течението е по-силно от
+        // плуването - не отплува (sucked: засмукван в последните 0,15 s)
+        const sucked = sp.sucked != null && T3.t - sp.sucked < 0.15;
+        sp.updateFree(sucked ? 0 : (GAME.practice || lvl2() === 1) && sp === T3.aimSp ? dt * C3.WAIT_K : dt);   // „чака“ иглата (12.12; и в „Изпит“, ниво 1 - 17.12)
         // иглата е препятствие, ако долният ѝ ръб е по-ниско от сперматозоида (~3 µm): той се удря и се плъзга покрай
         // стъклото; по-високо минава под нея (на фокус е той, иглата е размазана) - 4.9, по шефа
         const descending = T3.z < (T3.prevZ ?? T3.z) - 1e-6;   // 10.12: слизащата игла не бута встрани
-        if (!sp.inside && !descending && underPipette(sp.pos) && needleHits3(sp)) {
+        if (!sp.inside && !descending && !sucked && underPipette(sp.pos) && needleHits3(sp)) {   // засмукваният влиза в отвора
           const [tx, ty] = tip3(), d = Math.max(0, side3() * (sp.pos[0] - tx)), edge = pipOuter(d) + 2;
           sp.pos = [sp.pos[0], sp.pos[1] >= ty ? ty + edge : ty - edge];
           if (sp.motile && !sp.pin) {                    // завива покрай иглата - по посоката, която е по-близо

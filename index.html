@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ICSI симулатор</title>
-<script src="js/i18n.js?v=4.11"></script>
-<script src="images/images.js?v=4.11"></script>
+<script src="js/i18n.js?v=4.11.1"></script>
+<script src="images/images.js?v=4.11.1"></script>
 <!-- шрифтът е локален (4.9, 11.11): fonts/fonts.css – без интернет -->
-<link href="fonts/fonts.css?v=4.11" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=4.11">
+<link href="fonts/fonts.css?v=4.11.1" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=4.11.1">
 </head>
 <body>
 <header class="bar">
   <h1>ICSI симулатор</h1>
   <span class="where" id="where">Тренировка по етапи</span>
   <span class="spacer"></span>
-  <span class="where">версия 4.11</span>
+  <span class="where">версия 4.11.1</span>
   <button class="btn" id="btnMenu" hidden>Етапи</button>
   <button class="btn" id="btnHelp" hidden>Помощ</button>
 </header>
@@ -196,8 +196,15 @@
 
 <div id="news" class="modal" role="dialog" aria-modal="true" aria-labelledby="newsTitle" hidden>
   <div class="help modal-card">
-    <h2 id="newsTitle">Какво е ново във версия 4.11</h2>
-    <h3>4.11 (20.12)</h3>
+    <h2 id="newsTitle">Какво е ново във версия 4.11.1</h2>
+    <h3>4.11.1 (28.12)</h3>
+    <ul>
+      <li>Засмукване на подвижен сперматозоид – откъм опашката и откъм главата, от всяка посока: докато се засмуква, течението е по-силно от плуването (не отплува, не се отблъсква от иглата и не излиза навън). Хваща го от 3 µm (беше 1,5).</li>
+      <li>Отчупеното парче на иглата или на holding пипетата пада на дъното до счупения връх и се вижда до „Ново упражнение“ – във всички етапи.</li>
+      <li>Поправка: иглата понякога се рисуваше без снимката (когато снимките се заредят преди целия код).</li>
+      <li>Поправка: „Засмукан сперматозоид в повече“ се броеше многократно (до стотици), когато подвижен сперматозоид излиза и влиза при върха – вече се брои по веднъж за всеки сперматозоид.</li>
+    </ul>
+    <h3>4.11 (23.12)</h3>
     <ul>
       <li>Кодът е преустроен: отделни файлове (папки js и css); иглите и общите неща за етапите (време, фокус, обектив, голяма грешка, показания) са на едно място за всички етапи.</li>
       <li>Етап 5: holding пипетата се управлява – стрелки (местене) и Q / E (височина), както в етап 3; инжекционната игла – I J K L и U / O. Бутон „Holding“ за влаченето и за ▼ / ▲. Стрелка в края на картината показва посоката към капка, която не се вижда.</li>
@@ -737,7 +744,7 @@
 
 <div id="help3" class="modal" role="dialog" aria-modal="true" aria-labelledby="help3Title" hidden>
   <div class="help modal-card">
-    <h2 id="help3Title">Етап 2: сперматозоидът (версия 4.11)</h2>
+    <h2 id="help3Title">Етап 2: сперматозоидът (версия 4.11.1)</h2>
     <p>Инжекционната пипета се движи с джойстика на манипулатора (тук: влачене или стрелки), а блюдото с капката PVP се мести с предметната маса (режим „Мести блюдото“ или WASD). Капката PVP е дълбока 100 µm: сперматозоидите плуват по цялата ѝ дебелина, а неподвижните потъват на дъното. Ясни са тези на височината на фокуса (Z / X), другите са размазани. Засмуква се само сперматозоид на височината на върха на иглата (E / Q), а обездвижването (притискане на опашката) става на дъното.</p>
     <p class="hint">Иглата и сперматозоидите: ако иглата е ниско (под ~3 µm над тях), сперматозоидът се удря в нея и се плъзга покрай стъклото; по-високо минава под нея. Засмукване или изтласкване близо до сперматозоид го придърпва или отблъсква и го завърта – така се нагласява напречно на върха. Опрян в дъното връх при още натиск се плъзга напред (около 30 µm), после се огъва и след още около 20 µm се чупи – тогава всички точки за етапа се губят (Слаб 2).</p>
     <p class="hand-line" id="help3Hand"></p>
@@ -781,7 +788,7 @@
 
 <div id="help" class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
   <div class="help modal-card">
-    <h2 id="helpTitle">Етап 3: ориентиране и хващане на ооцит (версия 4.11)</h2>
+    <h2 id="helpTitle">Етап 3: ориентиране и хващане на ооцит (версия 4.11.1)</h2>
     <p>Holding пипетата се движи с джойстика на манипулатора (тук: влачене или стрелки), а блюдото с предметната маса (режим „Блюдо“ или WASD). Пипетата трябва да е на височината на <b>екватора на ооцита</b> (около 78 µm над дъното), иначе смукането не го хваща; извън това ниво тя е размазана.</p>
     <p class="hand-line" id="helpHand"></p>
     <h3>Задача, до <span data-lim="3">60 секунди</span> на клетка</h3>
@@ -831,17 +838,17 @@
 document.title = T(document.title);
 translateDom(document.body);
 </script>
-<script src="js/core.js?v=4.11"></script>
-<script src="js/stages.js?v=4.11"></script>
-<script src="js/needle.js?v=4.11"></script>
-<script src="js/stage3_orient.js?v=4.11"></script>
-<script src="js/stage2_sperm.js?v=4.11"></script>
-<script src="js/stage4_inject.js?v=4.11"></script>
-<script src="js/stage5_full.js?v=4.11"></script>
-<script src="js/stage1_select.js?v=4.11"></script>
-<script src="js/focus.js?v=4.11"></script>
-<script src="js/menu_counts.js?v=4.11"></script>
-<script src="js/demo.js?v=4.11"></script>
-<script src="js/rules.js?v=4.11"></script>
+<script src="js/core.js?v=4.11.1"></script>
+<script src="js/stages.js?v=4.11.1"></script>
+<script src="js/needle.js?v=4.11.1"></script>
+<script src="js/stage3_orient.js?v=4.11.1"></script>
+<script src="js/stage2_sperm.js?v=4.11.1"></script>
+<script src="js/stage4_inject.js?v=4.11.1"></script>
+<script src="js/stage5_full.js?v=4.11.1"></script>
+<script src="js/stage1_select.js?v=4.11.1"></script>
+<script src="js/focus.js?v=4.11.1"></script>
+<script src="js/menu_counts.js?v=4.11.1"></script>
+<script src="js/demo.js?v=4.11.1"></script>
+<script src="js/rules.js?v=4.11.1"></script>
 </body>
 </html>

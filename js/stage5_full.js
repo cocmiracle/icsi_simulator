@@ -89,6 +89,7 @@ function newCell5() {
   S5.session = { t: 0, state: "ready", attempts: 0, lap: 0 }; S5.holdHint = false;
   S5.results = [];
   S5.D = [0, 0]; S5.N = [sd4() * 40, 0]; S5.Z = 4; pend5 = [0, 0]; PIP5.reset();
+  S5.shards = [];
   S5.H = [0, 0]; S5.Hz = Math.max(C4.EQ, HOLD_FLOOR2); HOLD5.reset();          // 4.11: holding - на екватора (случаен старт - над него)
   if (rStart()) {                                         // 4.10: случаен старт - на фокус е дъното на PVP или иглата
     S5.obj = rPick(OBJ.length); S5.Z = Math.min(C5.Z_MAX, 4 + rAmt());
@@ -110,7 +111,7 @@ function newCell5() {
 }
 function where5() {
   $("where").textContent = T`Етап 5: цялата процедура (${S.side < 0 ? T("десняк") : T("левак")}${GAME.practice ? T(", упражнение") : ""})`;
-  $("title5").textContent = $("where").textContent + T(" · версия 4.11");
+  $("title5").textContent = $("where").textContent + T(" · версия 4.11.1");
 }
 function start5() { if (S5.session.state === "ready") S5.session.state = "running"; }
 function toast5(lines, kind, ms) {
@@ -437,6 +438,8 @@ function draw5() {
   drawNeedle(g, { tx: ntx, ty: nty, sd: sd4(), s, blur: S5.phase === "pvp" ? needleBlurPVP(S5.Z, S5.F, S5.obj, s) : Math.min(1, Math.abs(U.z - FOCUS4) / 25), W: W4, cyto: U.cyto, sperm: list, ...needleLook(S5.bend) });
   if (S5.phase === "pvp") drawAim3(g, ntx, nty, s);
   vignetteScale4(g, s);
+  // отчупените парчета (T3.shard - на иглата; всички в координатите на блюдото)
+  for (const sh of [...(S5.shards || []), ...(T3.shard ? [T3.shard] : [])]) { const [px, py] = v2s5(sh.pos[0] - S5.D[0], sh.pos[1] - S5.D[1]); drawShard(g, px, py, sh, s, Math.min(1, Math.abs(FOCUS4) / 60)); }
   hudStage(g, H4, "s5");
   edgeArrows5(g);
   [ctx4, W4, H4, U.obj] = keep4; OFF4 = keep4[4]; FOCUS4 = keep4[5];
@@ -490,6 +493,7 @@ const HOLD5 = new Needle({ o: () => S5, zKey: "Hz", bendKey: "bendHold", label: 
 const holdBroken5 = () => !!(S5.bendHold && S5.bendHold.broken > 0);
 function breakHold5() {
   penalize(U.pen, "holding_broken");
+  { const h = holdTip5(), sh = newShard(h, -sd4(), HOLD_BROKEN_UM, 22); sh.pos = [sh.pos[0] + S5.D[0], sh.pos[1] + S5.D[1]]; S5.shards.push(sh); }
   if (S5.heldCell) release5();
   S5.suction = false; $("btnHold5").setAttribute("aria-pressed", false);
   S5.bendHold.onSwap = () => { S5.Hz = Math.max(C4.EQ, HOLD_FLOOR2) + 40; toast5([T("Holding пипетата е сменена с нова, вдигната над дъното.")], "info", 2200); };
