@@ -5,7 +5,7 @@ old, new = sys.argv[1], sys.argv[2]
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 o = re.escape(old)
 pats = [(rf'\?v={o}"', f'?v={new}"'), (rf'версия {o}([<")])', rf'версия {new}\1'), (rf'version {o}([<")])', rf'version {new}\1'),
-        (rf'NEWS_VER = "{o}"', f'NEWS_VER = "{new}"')]
+        (rf'NEWS_VER = "{o}"', f'NEWS_VER = "{new}"'), (rf'APP_VER = "{o}"', f'APP_VER = "{new}"')]
 for f in [os.path.join(ROOT, "index.html"), os.path.join(ROOT, "lang/en.js")] + glob.glob(os.path.join(ROOT, "js/*.js")):
     s = open(f).read(); s2 = s
     for a, b in pats: s2 = re.sub(a, b, s2)

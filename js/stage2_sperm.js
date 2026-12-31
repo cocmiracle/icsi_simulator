@@ -2,7 +2,6 @@
 /* ============================================================ ЕТАП 3: сперматозоидът */
 // на 60x главата на сперматозоида е достатъчно голяма за преценка на морфологията
 // 40x с допълнителен увеличител 1,5x (optovar), както при много ICSI микроскопи = общо 600x
-const OBJ3 = [...OBJ, ["40x × 1,5", 3.9]];
 const MAG3 = [40, 100, 200, 400, 600];        // общо увеличение с окуляр 10x
 const C3 = {
   DROP_R: 450, HEAD_LEN: 4.8, HEAD_W: 3.0, MID_LEN: 4.5, TAIL_LEN: 45, TAIL_SEG: 26,
@@ -50,18 +49,17 @@ function segDist(p, a, b) {
   const t = L2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2));
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 }
-function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-const uni = (a, b) => a + Math.random() * (b - a);
+function gauss() { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 
 const speedK3 = () => GAME.practice ? C3.SPEED_K : C3.EXAM_SPEED_K;   // [stage2] practice_ / exam_speed_factor
 class Sperm {
   constructor(pos, morph, motile) {
     this.pos = pos; this.heading = uni(0, 2 * Math.PI); this.speed = uni(...C3.SPEED);
     // видове плуване: бавни, бързи, в кръг; двойна глава/опашка - бавно, в кръг или начупено
-    const r = Math.random();
+    const r = rnd();
     if (r < C3.SLOW_SHARE) this.speed = uni(...C3.SLOW); else if (r < C3.SLOW_SHARE + C3.FAST_SHARE) this.speed = uni(...C3.FAST);
-    this.swim = Math.random() < C3.CIRCLE_SHARE ? "circle" : "line"; this.spin = Math.random() < 0.5 ? -1 : 1; this.zig = uni(0.3, 0.8);
-    if (morph === "double" || morph === "doublehead") { this.swim = Math.random() < 0.5 ? "circle" : "zigzag"; this.speed *= 0.5; }
+    this.swim = rnd() < C3.CIRCLE_SHARE ? "circle" : "line"; this.spin = rnd() < 0.5 ? -1 : 1; this.zig = uni(0.3, 0.8);
+    if (morph === "double" || morph === "doublehead") { this.swim = rnd() < 0.5 ? "circle" : "zigzag"; this.speed *= 0.5; }
     this.speed *= speedK3() * (lvl2() === 1 ? 0.6 : 1);             // [stage2] practice_speed_factor; ниво 1 - още по-бавно
     this.wall = false; this.wallDir = 1; this.pin = null; this.stunned = false; this.snapV = 0;
     this.turn = 0; this.phase = uni(0, 2 * Math.PI); this.morph = morph;
@@ -69,7 +67,7 @@ class Sperm {
     this.kinkS = null; this.kinkDir = 1;
     this.inside = false; this.uHead = 0; this.dirIn = 1;          // dirIn +1: опашката е по-навътре
     // височина над дъното: неподвижните са на дъното; от подвижните част са до дъното, останалите - по цялата капка
-    this.z = !motile ? 0 : Math.random() < (lvl2() === 1 ? 0.8 : C3.BOTTOM_SHARE) ? uni(0, 2) : uni(0, C3.DEPTH - 4);
+    this.z = !motile ? 0 : rnd() < (lvl2() === 1 ? 0.8 : C3.BOTTOM_SHARE) ? uni(0, 2) : uni(0, C3.DEPTH - 4);
     this.pitch = 0;                                                 // наклон нагоре/надолу при плуването
     this.amorph = Array.from({ length: 10 }, () => uni(0.7, 1.3));
   }
@@ -113,7 +111,7 @@ class Sperm {
     const wrap = a => ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
     if (this.swim === "circle") this.heading += this.spin * this.speed / C3.CIRCLE_R * dt;       // кръг с радиус ~2 глави
     else if (this.swim === "zigzag") {                                                             // начупена линия
-      this.zig -= dt; if (this.zig <= 0) { this.zig = uni(0.3, 0.8); this.heading += uni(0.8, 1.4) * (Math.random() < 0.5 ? -1 : 1); }
+      this.zig -= dt; if (this.zig <= 0) { this.zig = uni(0.3, 0.8); this.heading += uni(0.8, 1.4) * (rnd() < 0.5 ? -1 : 1); }
     } else {
       // завоят се мени случайно, но сам се връща към почти права линия (еднакво при 60 и 120 кадъра/с)
       this.turn += (-this.turn / 0.8) * dt + 0.55 * Math.sqrt(dt) * gauss();
@@ -130,7 +128,7 @@ class Sperm {
       if (this.wall) {
         const tan = a + this.wallDir * Math.PI / 2;
         this.heading += Math.max(-3, Math.min(3, wrap(tan - this.heading))) * dt * 3;
-        if (Math.random() < C3.WALL_LEAVE * dt) { this.wall = false; this.heading = a + Math.PI + uni(-0.6, 0.6); }
+        if (rnd() < C3.WALL_LEAVE * dt) { this.wall = false; this.heading = a + Math.PI + uni(-0.6, 0.6); }
       }
     }
     let nx = x + Math.cos(this.heading) * this.speed * dt, ny = y + Math.sin(this.heading) * this.speed * dt;
@@ -142,7 +140,7 @@ class Sperm {
 
 const T3 = {
   n: C3.SPERM_DEFAULT, obj: 2, cam: [0, 0], off: [0, 0], prevTip: [0, 0],
-  z: 10, mode: "pip", bottomDrag: 0, flow: 0, holdAsp: false, holdExp: false, holdDown: false, holdUp: false,
+  z: 10, mode: "needle", act: "needle", bottomDrag: 0, flow: 0, holdAsp: false, holdExp: false, holdDown: false, holdUp: false,
   sperm: [], t: 0, session: { t: 0, state: "ready", attempts: 0 }, results: [], paused: true,
   load: 1,                                       // колко сперматозоида се засмукват в иглата (избира обучаемият, до C3.LOAD_MAX)
 };
@@ -157,23 +155,22 @@ function makeSperm(n, minGood = 4) {
   for (let i = 0; i < n; i++) {
     let p;
     for (let k = 0; k < 200; k++) {
-      const r = (C3.DROP_R - 70) * Math.sqrt(Math.random()), a = uni(0, 2 * Math.PI);
+      const r = (C3.DROP_R - 70) * Math.sqrt(rnd()), a = uni(0, 2 * Math.PI);
       p = [r * Math.cos(a), r * Math.sin(a)];
       if (Math.hypot(p[0] - tp[0], p[1] - tp[1]) > 90) break;
     }
-    const morph = (i < minGood || Math.random() < C3.NORMAL_SHARE) ? "normal" : abn[Math.floor(Math.random() * abn.length)];
-    const motile = !(i >= minGood && Math.random() < C3.IMMOTILE);      // първите minGood са годни: нормални и подвижни
+    const morph = (i < minGood || rnd() < C3.NORMAL_SHARE) ? "normal" : abn[rPick(abn.length)];
+    const motile = !(i >= minGood && rnd() < C3.IMMOTILE);      // първите minGood са годни: нормални и подвижни
     out.push(new Sperm(p, morph, motile));
   }
-  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  for (let i = out.length - 1; i > 0; i--) { const j = rPick(i + 1); [out[i], out[j]] = [out[j], out[i]]; }
   return out;
 }
 function newDrop3() {
-  T3.shard = null; T3.oilDrops = []; T3.oil = null; PIP2.reset();   // 4.10.1: нова капка - здрава игла
+  T3.oilDrops = []; T3.oil = null; PIP2.reset();   // 4.10.1: нова капка - здрава игла
   T3.F = 0;                                              // фокусът: на дъното, при сперматозоидите
   T3.pen = newPen("s2");
-  if (typeof pend3 !== "undefined") pend3 = [0, 0];
-  $("toast3").hidden = true;
+  T3.pend = [0, 0];
   T3.cam = [0, 0]; T3.off = [0, 0]; T3.prevTip = tip3(); T3.prevZ = T3.z;
   T3.sperm = makeSperm(T3.n, Math.max(4, T3.load)); T3.t = 0;
   T3.z = C3.Z_START; T3.flow = 0;
@@ -181,12 +178,10 @@ function newDrop3() {
   T3.obj = 2;
   if (rStart()) {                                         // 4.10: случаен старт - на фокус са сперматозоидите (дъното) или иглата
     T3.obj = rPick(OBJ.length); T3.z = Math.min(C3.Z_MAX, C3.Z_START + rAmt()); T3.prevZ = T3.z;
-    if (rFocus()) T3.F = Math.random() < 0.5 ? 0 : T3.z;
+    if (rFocus()) T3.F = rnd() < 0.5 ? 0 : T3.z;
   }
   levelUi3();
-  showLastCheck("lastCheck3", null);
-  stopAutoNext("s3");
-  $("result3").hidden = true;
+  clearMsgs("t3");
   ui3();
 }
 const insideList = () => T3.sperm.filter(s => s.inside).sort((a, b) => a.uHead - b.uHead);
@@ -203,52 +198,54 @@ function nearestFree(maxD = 70) {
   }
   return best;
 }
-let events3 = [];
 // zFrom: от каква височина слиза върхът (10.12): сперматозоид под нея иглата сваля до дъното и го притиска;
 // по-високо от нея - иглата е под него и не го докосва. Връща дали е докоснат сперматозоид.
+// 4.12: къде скосеният връх (отрязъкът a–b) пада върху сперматозоида - едно място за кацането и за знака „къде ще
+// кацне“: head - глава или средна част; иначе i - най-близкият сегмент на опашката (до tol), ang - ъгълът му към иглата (°),
+// f - докъде е по опашката (0 - при главата, 1 - краят)
+function tailAt(s, a, b, tol) {
+  const { neck, pts } = s.body(T3.t);
+  if (segDist(s.pos, a, b) < C3.CONTACT + C3.HEAD_W / 2 * s.headScale()[1] || segDist(neck, a, b) < C3.CONTACT || segDist(pts[0], a, b) < C3.CONTACT) return { head: true };
+  let i = -1, md = tol;
+  for (let j = 1; j < pts.length; j++) { const d = segDist(pts[j], a, b); if (d < md) { md = d; i = j; } }   // най-близката точка, не първата
+  if (i <= 0) return {};
+  const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1];
+  return { i, ang: Math.acos(Math.min(1, Math.abs(dx) / Math.max(1e-6, Math.hypot(dx, dy)))) * 180 / Math.PI, f: i / (pts.length - 1) };
+}
 function checkPress(a, b, zFrom = C3.Z_BOTTOM) {
   let touched = false;
   for (const s of T3.sperm) {
     if (s.inside || s.damaged || (s.z || 0) > Math.max(C3.Z_BOTTOM, zFrom)) continue;
-    const { neck, pts } = s.body(T3.t);
-    if (segDist(s.pos, a, b) < C3.CONTACT + C3.HEAD_W / 2 * s.headScale()[1] ||
-        segDist(neck, a, b) < C3.CONTACT || segDist(pts[0], a, b) < C3.CONTACT) {
+    const hit = tailAt(s, a, b, landTol3());
+    if (hit.head) {
       s.damaged = true; s.motile = false; s.z = 0; touched = true;
       penalize(T3.pen, "damaged");
-      events3.push([[T("Върхът удари главата или средната част:"), T("сперматозоидът е повреден. Избери друг.")], "err"]);
+      say([T("Върхът удари главата или средната част:"), T("сперматозоидът е повреден. Избери друг.")], "err");
       continue;
     }
     if (s.immobilized || !s.motile || s.pin) continue;
-    // 12.12: мястото, където опашката минава под скосения връх - най-близката точка, не първата в зоната
-    let i = -1, md = landTol3();
-    for (let j = 1; j < pts.length; j++) { const d = segDist(pts[j], a, b); if (d < md) { md = d; i = j; } }
-    if (i > 0) {
-      {
-        touched = true;
-        // иглата трябва да е почти напречно на опашката (иглата е по оста X)
-        const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1];
-        const ang = Math.acos(Math.min(1, Math.abs(dx) / Math.max(1e-6, Math.hypot(dx, dy)))) * 180 / Math.PI;
-        if (ang < C3.MIN_ANGLE) { angleHint3(); continue; }
-        // опашката е притисната към дъното: сперматозоидът мърда на място; пречупва се с движение напред и назад
-        s.pin = { f: i / (pts.length - 1), at: [...b], h0: s.heading, dir: 0, t0: 0, bf: bendF3() }; s.snapV = 0;
-        s.z = 0;                                         // иглата го е свалила до дъното
-      }
+    // 12.12: мястото, където опашката минава под скосения връх
+    if (hit.i) {
+      touched = true;
+      if (hit.ang < C3.MIN_ANGLE) { angleHint3(); continue; }          // иглата трябва да е почти напречно на опашката
+      // опашката е притисната към дъното: сперматозоидът мърда на място; пречупва се с движение напред и назад
+      s.pin = { f: hit.f, at: [...b], h0: s.heading, dir: 0, t0: 0, bf: bendF3() }; s.snapV = 0;
+      s.z = 0;                                           // иглата го е свалила до дъното
     }
   }
   return touched;
 }
-let lastAngleHint = -1e9;
+const inPVP3 = (p = tip3()) => Math.hypot(p[0], p[1]) <= C3.DROP_R;      // точката от блюдото е в PVP капката (етапи 2 и 5)
 function dropStep3(b) {
   // върхът излезе от капката в маслото: грешка (отчита се веднъж за опита)
-  const out = Math.hypot(b[0], b[1]) > C3.DROP_R, was = Math.hypot(T3.prevTip[0], T3.prevTip[1]) > C3.DROP_R;
+  const out = !inPVP3(b), was = !inPVP3(T3.prevTip);
   if (out && !was && !$("stage3").hidden) {
     penalize(T3.pen, "out_of_drop");
-    events3.push([[T("Иглата излезе от капката в маслото!"), T("Върни я в PVP капката.")], "err"]);
+    say([T("Иглата излезе от капката в маслото!"), T("Върни я в PVP капката.")], "err");
   }
 }
-const bendF3 = () => { const b = !$("stage5").hidden ? S5.bend : T3.bend; return (b && b.f) || 0; };
+const bendF3 = () => (T3.bend && T3.bend.f) || 0;     // 4.12: иглата на етапи 2, 4 и 5 е една (T3.bend)
 // кацане до опашка, но не върху нея: подсказка (10.12)
-let lastMissHint = -1e9;
 function missHint3(b, zFrom) {
   let near = false;
   for (const s of T3.sperm) {
@@ -256,17 +253,13 @@ function missHint3(b, zFrom) {
     const { pts } = s.body(T3.t);
     if (pts.some(p => Math.hypot(p[0] - b[0], p[1] - b[1]) < 15)) { near = true; break; }
   }
-  const now = performance.now();
-  if (near && now - lastMissHint > 2500) { lastMissHint = now; events3.push([[T("Върхът не е върху опашката."), T("Вдигни иглата, докарай върха над опашката и я спусни пак.")], "info"]); }
+  if (near && every("miss3", 2500)) { say([T("Върхът не е върху опашката."), T("Вдигни иглата, докарай върха над опашката и я спусни пак.")], "info"); }
 }
-let lastSnapHint = -1e9;
 function snapHint3() {
-  const now = performance.now();
-  if (now - lastSnapHint > 3000) { lastSnapHint = now; events3.push([[T("Само едно движение не стига."), T("Направи рязко движение напред и веднага назад (или назад и напред).")], "info"]); }
+  if (every("snap3", 3000)) { say([T("Само едно движение не стига."), T("Направи рязко движение напред и веднага назад (или назад и напред).")], "info"); }
 }
 function angleHint3() {
-  const now = performance.now();
-  if (now - lastAngleHint > 3000) { lastAngleHint = now; events3.push([[T("Иглата трябва да е почти напречно на опашката."), T("Изчакай сперматозоида да се обърне или го побутни.")], "info"]); }
+  if (every("angle3", 3000)) { say([T("Иглата трябва да е почти напречно на опашката."), T("Изчакай сперматозоида да се обърне или го побутни.")], "info"); }
 }
 // притиснатата опашка: рязко движение на иглата назад или напред по оста ѝ я пречупва (докторът, 25.11)
 function pinStep3(dt) {
@@ -292,15 +285,15 @@ function pinStep3(dt) {
       const f = s.pin.f; s.pin = null;
       if (f < C3.IMMOB_ZONE[0]) {
         s.damaged = true; s.motile = false; penalize(T3.pen, "damaged");
-        events3.push([[T("Твърде близо до главата:"), T("сперматозоидът е повреден. Избери друг.")], "err"]);
+        say([T("Твърде близо до главата:"), T("сперматозоидът е повреден. Избери друг.")], "err");
       } else if (f > C3.IMMOB_ZONE[1]) {
-        events3.push([[T("Твърде далеч от главата: опашката не се пречупи."), T("Притисни по-близо до главата и опитай пак.")], "warn"]);
-      } else if (Math.random() > C3.SNAP_OK) {
-        events3.push([[T("Опашката не се пречупи – опитай пак."), T("Спусни иглата отгоре върху опашката и направи рязко движение напред и назад.")], "warn"]);
+        say([T("Твърде далеч от главата: опашката не се пречупи."), T("Притисни по-близо до главата и опитай пак.")], "warn");
+      } else if (rnd() > C3.SNAP_OK) {
+        say([T("Опашката не се пречупи – опитай пак."), T("Спусни иглата отгоре върху опашката и направи рязко движение напред и назад.")], "warn");
       } else {
-        s.immobilized = true; s.motile = false; s.kinkS = f * s.tailLen(); s.kinkDir = Math.random() < 0.5 ? -1 : 1;
-        s.stunned = Math.random() < C3.STUN_SHARE;             // понякога е само зашеметен
-        events3.push([[T("Опашката е пречупена: сперматозоидът е обездвижен!"), T("Сега го засмучи с опашката напред.")], "ok"]);
+        s.immobilized = true; s.motile = false; s.kinkS = f * s.tailLen(); s.kinkDir = rnd() < 0.5 ? -1 : 1;
+        s.stunned = rnd() < C3.STUN_SHARE;             // понякога е само зашеметен
+        say([T("Опашката е пречупена: сперматозоидът е обездвижен!"), T("Сега го засмучи с опашката напред.")], "ok");
       }
     } else if (!pressed3() || away) s.pin = null;              // иглата се вдигна или отмести: пуска го
   }
@@ -316,38 +309,31 @@ function stunStep3(dt) {
     const d = ins.dirIn > 0 ? -1 : 1, v = (ins.stunned && ins.dirIn > 0 ? C3.STUN_SPEED : C3.IN_SWIM) * speedK3() * dt;
     ins.uHead = Math.min(600, ins.uHead + d * v);
     if (free) {
-      if (!(T3.flow && Math.sign(T3.flow) === -d)) ins.drift = (ins.drift || 0) + v;   // не е задържан
+      // 4.11.2 (Тихомир, 30.12: „с главата напред - не е задържан, 20 т.“): точки само към върха (опашката напред);
+      // с главата напред грешката е „влязъл с главата“ (при „Провери“) - не се наказва два пъти
+      if (d < 0 && !(T3.flow && Math.sign(T3.flow) === -d)) ins.drift = (ins.drift || 0) + v;   // не е задържан
       if (!ins.swimWarned) { ins.swimWarned = true;
-        events3.push([d < 0 ? [T("Подвижният сперматозоид плува към върха и иска да излезе."), T("Засмуквай, за да го задържиш (отнемат се точки).")]
-                            : [T("Подвижният сперматозоид, влязъл с главата напред, плува навътре в иглата."), T("Изтласквай, за да го върнеш (отнемат се точки).")], "warn"]); }
+        say(d < 0 ? [T("Подвижният сперматозоид плува към върха и иска да излезе."), T("Засмуквай, за да го задържиш (отнемат се точки).")]
+                            : [T("Подвижният сперматозоид, влязъл с главата напред, плува навътре в иглата."), T("Изтласкай го и го засмучи откъм опашката.")], "warn"); }
       if (ins.drift >= C3.IN_DRIFT) { ins.drift = 0; penalize(T3.pen, "in_needle_drift"); }
     }
-    if (!free && !ins.stunWarned && ins.uHead > 0) { ins.stunWarned = true; events3.push([[T("Сперматозоидът е само зашеметен и плува към върха."), T("Засмуквай леко, за да го задържиш в иглата.")], "warn"]); }
+    if (!free && !ins.stunWarned && ins.uHead > 0) { ins.stunWarned = true; say([T("Сперматозоидът е само зашеметен и плува към върха."), T("Засмуквай леко, за да го задържиш в иглата.")], "warn"); }
     if (ins.uHead + C3.BODY_LEN < 0 && !(T3.flow > 0)) {   // 4.11: докато се засмуква, не излиза - течението е по-силно
       ins.inside = false; ins.pos = axisPoint(ins.uHead); ins.heading = Math.atan2(0, -side); ins.z = Math.max(0, T3.z - C3.Z_CONTACT);
       ins.stunned = false; ins.immobilized = false; ins.motile = true; ins.kinkS = null; ins.stunWarned = false;
-      events3.push([free ? [T("Подвижният сперматозоид излезе от иглата и плува."), T("Обездвижи го, преди да го засмучеш.")]
-                         : [T("Зашеметеният сперматозоид излезе от иглата и плува."), T("Обездвижи го отново.")], "warn"]);
+      say(free ? [T("Подвижният сперматозоид излезе от иглата и плува."), T("Обездвижи го, преди да го засмучеш.")]
+                         : [T("Зашеметеният сперматозоид излезе от иглата и плува."), T("Обездвижи го отново.")], "warn");
     }
   }
 }
-const needleBroken3 = () => (!$("stage3").hidden && T3.bend && T3.bend.broken > 0) || (!$("stage5").hidden && S5.bend && S5.bend.broken > 0);
+const needleBroken3 = () => (!$("stage3").hidden && PIP2.broken()) || (!$("stage5").hidden && PIP5.broken());
 // сила на засмукване/изтласкване (11.11, тестерите): колкото по-дълго се държи клавишът, толкова по-силно - от 0.4 до 2
 // за 1.5 s; твърде силно: сперматозоидът бързо минава през иглата и трудно се управлява, при изтласкване отива далеч
-const FLOW_RAMP = { MIN: 0.4, MAX: 2, T: 1.5 };
-function flowRamp3(dir, dt, fine) {
-  if (!dir || dir !== T3.flowDir) { T3.flowHold = 0; T3.flowDir = dir; }
-  else T3.flowHold = (T3.flowHold || 0) + dt;
-  const k = FLOW_RAMP.MIN + (FLOW_RAMP.MAX - FLOW_RAMP.MIN) * Math.min(1, (T3.flowHold || 0) / FLOW_RAMP.T);
-  T3.flowK = dir ? (fine ? Math.min(k, FLOW_RAMP.MIN) : k) : 0;
-}
-const flowWord3 = () => !T3.flow ? "" : T3.flowK < 0.8 ? T(" (слабо)") : T3.flowK < 1.5 ? T(" (средно)") : T(" (силно)");
 // минерално олио (11.11): иглата е пълна с олио, а капките са покрити с олио. Засмукване с връх в олиото (извън капката)
 // вкарва олио във върха; после засмукването в средата го отмества навътре (depth). При изтласкване олиото излиза след
 // средата пред него: в капката - капки олио (по-тъмна, дебела стена, понякога няколко залепени); в ооцита - всички точки.
 function tipInOil3() {
-  if (!$("stage5").hidden) { const td = tipDish5(); return !inPVP5(td) && !inOoDrop5(td); }
-  const b = tip3(); return Math.hypot(b[0], b[1]) > C3.DROP_R;
+  return !inPVP3() && ($("stage5").hidden || !inOoDrop5(tip3()));        // в етап 5 - и извън капката с ооцитите
 }
 function oilStep3(v) {                                 // v: колко µm течност мина през върха (+ навътре, - навън)
   const o = T3.oil || (T3.oil = { len: 0, depth: 0, out: 0 });
@@ -373,7 +359,7 @@ function oilDrops3(amount, at) {
     d = { pos: [...ahead], r: 4 }; T3.oilDrops.push(d);
     if (T3.oilDrops.length > 30) T3.oilDrops.shift();
     penalize(T3.pen, "oil_drop");
-    events3.push([[T("От иглата излезе минерално олио: капка олио в капката!"), T("Олио влиза, ако засмучеш с връх извън капката. Внимавай да не го вкараш в ооцита.")], "err"]);
+    say([T("От иглата излезе минерално олио: капка олио в капката!"), T("Олио влиза, ако засмучеш с връх извън капката. Внимавай да не го вкараш в ооцита.")], "err");
   }
   d.r = Math.min(28, Math.cbrt(d.r ** 3 + 150 * amount));
   d.pos = [ahead[0] - side3() * d.r, ahead[1]];         // капката е пред върха и расте напред
@@ -391,7 +377,7 @@ function flow3(dt, fine) {
         ins.inside = false; ins.z = Math.max(0, T3.z - C3.Z_CONTACT);
         ins.pos = axisPoint(ins.uHead - Math.max(0, (T3.flowK || 1) - 1) * 25);   // силно изтласкан - по-далеч (11.11)
         ins.heading = ins.dirIn > 0 ? Math.atan2(0, -side) : Math.atan2(0, side);
-        events3.push([[T("Сперматозоидът е изтласкан от пипетата.")], "info"]);
+        say([T("Сперматозоидът е изтласкан от пипетата.")], "info");
       }
     }
   }
@@ -407,10 +393,10 @@ function flow3(dt, fine) {
     if (insList.length >= T3.load && !s.extraPen) {     // 4.11.1 (клипа на Тихомир: „в повече (475)“): по веднъж за сперматозоид
       s.extraPen = true;
       penalize(T3.pen, "extra_sperm");
-      events3.push([[T`Засмукан е сперматозоид в повече (трябват ${T3.load}).`, T("Отнемат се точки. Изтласкай излишния, ако не ти трябва.")], "warn"]);
+      say([T`Засмукан е сперматозоид в повече (трябват ${T3.load}).`, T("Отнемат се точки. Изтласкай излишния, ако не ти трябва.")], "warn");
     }
     if (end === "tail") { s.dirIn = 1; s.uHead = -C3.BODY_LEN + 1; }   // 4.11: опашката вече е 1 µm вътре
-    else { s.dirIn = -1; s.uHead = 0; events3.push([[T("Влиза с главата напред: изтласкай"), T("и го засмучи откъм опашката.")], "warn"]); }
+    else { s.dirIn = -1; s.uHead = 0; say([T("Влиза с главата напред: изтласкай"), T("и го засмучи откъм опашката.")], "warn"); }
     return;
   }
   const k = Math.min(1, v / Math.max(d, 1e-6));
@@ -449,23 +435,8 @@ function aspCandidate() {
   }
   return best;
 }
-let lastBendHint3 = -1e9;
-function dragHint3() {
-  const now = performance.now();
-  if (now - lastBendHint3 > 3000) { lastBendHint3 = now; events3.push([[T("Върхът опря дъното и се влачи напред."), T("Ако продължиш, ще се огъне нагоре и ще се счупи: вдигни я (Q).")], "warn"]); }
-}
-function bendHint3() { lastBendHint3 = performance.now(); events3.push([[T("Върхът се огъва нагоре!"), T("Още натиск ще счупи иглата: вдигни я (Q).")], "warn"]); }
-function breakNeedle3(st, setZ) {
-  T3.shard = newShard(tip3(), side3(), 14, 2.5);       // 4.11: винаги (беше 60 %), до счупения връх
-  // счупена игла: сперматозоидите в нея излизат и се губят; след малко - нова игла, вдигната над дъното
-  penalize(T3.pen, "needle_broken");
-  const big = brokenBig(T("Иглата се счупи от натиска в дъното."), !$("stage5").hidden ? "s5" : "t3");
-  const tp = tip3();
-  for (const sp of T3.sperm) if (sp.inside) { sp.inside = false; sp.pos = [tp[0] + uni(-6, 6), tp[1] + uni(-6, 6)]; }
-  if (!big) events3.push([[T("Иглата се счупи от натиска в дъното!"), T("Сперматозоидите в нея са изгубени. След малко ще бъде сменена с нова.")], "err"]);
-  st.onSwap = () => { setZ(20); events3.push([[T("Иглата е сменена с нова.")], "info"]); };
-}
-let lastHighHint = -1e9;
+// счупена игла (4.12: самото счупване е в Needle.breakNow): сперматозоидите в нея излизат при върха и се губят
+function lose3() { const tp = tip3(); for (const sp of T3.sperm) if (sp.inside) { sp.inside = false; sp.pos = [tp[0] + uni(-6, 6), tp[1] + uni(-6, 6)]; } }
 function heightHint3() {
   // наблизо има сперматозоид, но на друга височина: подсказка накъде (иглата и фокусът)
   const tp = tip3(), zt = Math.max(0, T3.z - C3.Z_CONTACT);
@@ -476,16 +447,13 @@ function heightHint3() {
     if (d < bd) { bd = d; near = sp; }
   }
   if (!near) return;
-  const now = performance.now();
-  if (now - lastHighHint < 3000) return;
-  lastHighHint = now;
+  if (!every("high3", 3000)) return;
   const up = (near.z || 0) > zt;
-  events3.push([[up ? T`Сперматозоидът е по-високо (около ${Math.round(near.z - zt)} µm над върха).` : T`Сперматозоидът е по-ниско (около ${Math.round(zt - near.z)} µm под върха).`,
-                 up ? T("Вдигни иглата (Q) и фокуса (X).") : T("Спусни иглата (E) и фокуса (Z).")], "info"]);
+  say([up ? T`Сперматозоидът е по-високо (около ${Math.round(near.z - zt)} µm над върха).` : T`Сперматозоидът е по-ниско (около ${Math.round(zt - near.z)} µm под върха).`,
+                 up ? T`Вдигни иглата (${kUp("needle")}) и фокуса (${kUp("focus")}).` : T`Спусни иглата (${kDn("needle")}) и фокуса (${kDn("focus")}).`], "info");
 }
 function tipHighHint() {
-  const now = performance.now();
-  if (now - lastHighHint > 3000) { lastHighHint = now; events3.push([[T("Върхът е високо над дъното: засмукването"), T("не стига до сперматозоида. Спусни го (E).")], "warn"]); }
+  if (every("high3", 3000)) { say([T("Върхът е високо над дъното: засмукването"), T`не стига до сперматозоида. Спусни го (${kDn("needle")}).`], "warn"); }
 }
 function evaluate3() {
   const list = insideList(), need = T3.load;
@@ -493,60 +461,60 @@ function evaluate3() {
   if (need > 1) {
     const p = [];
     list.forEach((sp, i) => {
-      const one = spermProblems(sp, i === 0);
+      const one = spermFaults(sp, i === 0, true);
       if (one.length) p.push(T`Сперматозоид ${i + 1}${i === 0 ? T(" (до върха)") : ""}: ${one.join(" ")}`);
     });
     if (list.length < need) p.push(T`В пипетата са ${list.length} от ${need}: засмучи още ${need - list.length}.`);
     return { ok: p.length === 0, problems: p, s: list[0], list };
   }
-  const s = list[0], p = [];
+  const s = list[0], p = spermFaults(s, true, false);
   const state = s.damaged ? T("повреден") : s.immobilized ? T("обездвижен") : s.wasMotile ? T("подвижен") : T("неподвижен от начало");
-  const what = T`В пипетата: сперматозоид с ${s.morph === "normal" ? T("нормална морфология") : MORPH[s.morph]}, ${state}.`;
-  if (s.morph !== "normal") p.push(T`Морфологията не е нормална (${MORPH[s.morph]}): изтласкай и избери друг.`);
-  if (!s.wasMotile) p.push(T("Сперматозоидът е бил неподвижен от начало (вероятно нежизнеспособен)."));
-  if (s.damaged) p.push(T("Сперматозоидът е повреден (притисната глава или средна част)."));
-  else if (s.wasMotile && !s.immobilized) p.push(T("Не е обездвижен: спусни върха отгоре върху опашката (напречно, близо до главата) и направи рязко движение напред и назад."));
-  if (s.dirIn < 0) p.push(T("Влязъл е с главата напред: трябва с опашката напред."));
-  else if (s.uHead < C3.HEAD_MIN) p.push(T("Главата е още на върха: засмучи още малко."));
-  else if (s.uHead > C3.HEAD_MAX) p.push(T`Твърде навътре (${s.uHead.toFixed(0)} µm): изтласкай малко.`);
-  if (p.length) p.unshift(what);
+  if (p.length) p.unshift(T`В пипетата: сперматозоид с ${s.morph === "normal" ? T("нормална морфология") : MORPH[s.morph]}, ${state}.`);
   return { ok: p.length === 0, problems: p, s, list };
 }
-function spermProblems(s, first) {
-  // кратко за един сперматозоид, когато в иглата са няколко
-  const p = [];
-  if (s.morph !== "normal") p.push(T`морфологията не е нормална (${MORPH[s.morph]}).`);
-  if (!s.wasMotile) p.push(T("бил е неподвижен от начало."));
-  if (s.damaged) p.push(T("повреден е."));
-  else if (s.wasMotile && !s.immobilized) p.push(T("не е обездвижен."));
-  if (s.dirIn < 0) p.push(T("влязъл е с главата напред."));
-  else if (first && s.uHead < C3.HEAD_MIN) p.push(T("главата е още на върха: засмучи още малко."));
-  else if (first && s.uHead > C3.HEAD_MAX) p.push(T`твърде навътре (${s.uHead.toFixed(0)} µm).`);
-  return p;
-}
+// 4.12: какво не е наред със сперматозоида в иглата - една таблица за етапи 2 и 5 (текстовете и точките):
+// bad(s, first) - условието (first - най-близкият до върха); pen - наказанието; pen5 - само в етап 5 (там няма „Провери“
+// за сперматозоида); long - текстът, когато е един; short - когато в иглата са няколко
+const SPERM_FAULTS = [
+  { bad: s => s.morph !== "normal", pen: "bad_morphology",
+    long: s => T`Морфологията не е нормална (${MORPH[s.morph]}): изтласкай и избери друг.`, short: s => T`морфологията не е нормална (${MORPH[s.morph]}).` },
+  { bad: s => !s.wasMotile, pen: "immotile",
+    long: () => T("Сперматозоидът е бил неподвижен от начало (вероятно нежизнеспособен)."), short: () => T("бил е неподвижен от начало.") },
+  { bad: s => s.damaged, long: () => T("Сперматозоидът е повреден (притисната глава или средна част)."), short: () => T("повреден е.") },
+  { bad: s => !s.damaged && s.wasMotile && !s.immobilized, pen5: "failed_check",
+    long: () => T("Не е обездвижен: спусни върха отгоре върху опашката (напречно, близо до главата) и направи рязко движение напред и назад."), short: () => T("не е обездвижен.") },
+  { bad: s => s.dirIn < 0, pen: "head_first", long: () => T("Влязъл е с главата напред: трябва с опашката напред."), short: () => T("влязъл е с главата напред.") },
+  { bad: (s, first) => s.dirIn >= 0 && first && s.uHead < C3.HEAD_MIN,
+    long: () => T("Главата е още на върха: засмучи още малко."), short: () => T("главата е още на върха: засмучи още малко.") },
+  { bad: (s, first) => s.dirIn >= 0 && first && s.uHead > C3.HEAD_MAX,
+    long: s => T`Твърде навътре (${s.uHead.toFixed(0)} µm): изтласкай малко.`, short: s => T`твърде навътре (${s.uHead.toFixed(0)} µm).` },
+];
+const spermFaults = (s, first, short) => SPERM_FAULTS.filter(f => f.bad(s, first)).map(f => (short ? f.short : f.long)(s));
+const spermPens = (s, stage5 = false) => SPERM_FAULTS.filter(f => f.bad(s, false) && (f.pen || (stage5 && f.pen5))).map(f => f.pen || f.pen5);
 
 /* ---------------- вход */
-const cv3 = $("cv3"); let ctx3 = cv3.getContext("2d");      // етап 5 рисува сперматозоидите в своята картина
-let W3 = 0, H3 = 0;
-const fov3 = () => Math.min(W3, H3) * 0.47;
-const scale3 = () => OBJ3[T3.obj][1] * (W3 / FIELD_REF);          // правоъгълен кадър, като в етап 3
-const w2s3 = (x, y) => [W3 / 2 + (x - T3.cam[0]) * scale3(), H3 / 2 + (y - T3.cam[1]) * scale3()];
-const accepts3 = () => !T3.paused && (T3.session.state === "ready" || T3.session.state === "running");
-const start3 = () => { if (T3.session.state === "ready") T3.session.state = "running"; };
+// 4.12: картината на етап 2 (g, W, H); етап 5 рисува в своята с drawInto (controls.js)
+const cv3 = $("cv3"), CV3 = { g: cv3.getContext("2d"), W: 0, H: 0 };
+const fov3 = () => Math.min(CV3.W, CV3.H) * 0.47;
+const scale3 = () => pxPerUm(OBJ2, T3.obj, CV3.W);                    // 4.12: общо в controls.js
+const w2s3 = (x, y) => toScreen(x, y, T3.cam[0], T3.cam[1], scale3(), CV3.W, CV3.H);
+const accepts3 = () => acceptsSt(T3);
+const start3 = () => startSt(T3);
 const pressed3 = () => T3.z <= C3.Z_CONTACT;      // долният ръб на скоса опира дъното
 // иглата на етап 2 (общ клас Needle, 4.11): опира дъното при Z_CONTACT; показанието е височината на върха
-const PIP2 = new Needle({ o: () => T3, zKey: "z", bendKey: "bend", label: v => T`Връх на иглата: ${v}`, floor: () => C3.Z_CONTACT, below: 0.01, zMax: () => C3.Z_MAX });
+const PIP2 = new Needle({ o: () => T3, zKey: "z", bendKey: "bend", label: v => T`Връх на иглата: ${v}`, floor: () => C3.Z_CONTACT, below: 0.01, zMax: () => C3.Z_MAX,
+  kind: "needle", stage: "t3", pen: () => T3.pen, slide: u => movePip3(-side3() * u, 0), tip: () => tip3(), dir: () => side3(),
+  lose: lose3, swap: () => { T3.z = 20; }, lost: LOST_SPERM });
 function movePip3(dx, dy) {                       // джойстикът мести пипетата в зрителното поле
-  let [ox, oy] = clampView(T3.off[0] + dx, T3.off[1] + dy, scale3(), W3, H3);
+  let [ox, oy] = clampView(T3.off[0] + dx, T3.off[1] + dy, scale3(), CV3.W, CV3.H);
   if (Math.hypot(T3.cam[0] + ox, T3.cam[1] + oy) <= C3.DROP_R + 160) T3.off = [ox, oy];      // може да излезе в маслото
 }
-function pipOuter(d) { return needleOuter(d); }                 // размерите на общата игла
 function underPipette(p) {                         // точката е под тялото на пипетата
   const [tx, ty] = tip3(), d = side3() * (p[0] - tx);
-  return d >= -1 && Math.abs(p[1] - ty) <= pipOuter(Math.max(0, d)) + 1.5;
+  return d >= -1 && Math.abs(p[1] - ty) <= needleOuter(Math.max(0, d)) + 1.5;
 }
 function needleHits3(sp) {                          // иглата е на височината на сперматозоида (12.11: и над дъното)
-  const d = Math.max(0, side3() * (sp.pos[0] - tip3()[0])), r = pipOuter(d);
+  const d = Math.max(0, side3() * (sp.pos[0] - tip3()[0])), r = needleOuter(d);
   const zc = Math.max(0, T3.z - C3.Z_CONTACT) + r;       // оста на иглата над дъното
   return Math.abs(zc - ((sp.z || 0) + C3.SPERM_TOP / 2)) < r + C3.SPERM_TOP / 2;
 }
@@ -556,141 +524,40 @@ function moveDish3(dx, dy) {           // блюдото надясно = изг
 }
 function setObj3(i) { setObjective(STAGES.t3, i); }
 
-const ptr3 = new Map(); let drag3 = null, pinch3 = null;
-let pend3 = [0, 0];
+const at3 = (x, y) => fromScreen(x, y, T3.cam[0], T3.cam[1], scale3(), CV3.W, CV3.H);   // екран -> блюдо
 function pickAt3(x, y) {
   // иглата има предимство; всичко останало мести блюдото
-  const s = scale3(), wx = T3.cam[0] + (x - W3 / 2) / s, wy = T3.cam[1] + (y - H3 / 2) / s, grab = 12 / s;
-  const [tx, ty] = tip3(), along = (wx - tx) * side3();
-  return along > -grab && Math.abs(wy - ty) <= pipOuter(Math.max(0, along)) + grab ? "pip" : "dish";
+  return onTool(at3(x, y), tip3(), side3(), scale3()) ? "needle" : "dish";
 }
-function applyPending3(dt) {
-  const len = Math.hypot(pend3[0], pend3[1]);
-  if (len < 1e-3) return;
-  const step = Math.min(len, PIP_DRAG_MAX * dt), mx = pend3[0] / len * step, my = pend3[1] / len * step, before = [...T3.off];
-  movePip3(mx, my);
-  pend3 = T3.off[0] === before[0] && T3.off[1] === before[1] ? [0, 0] : [pend3[0] - mx, pend3[1] - my];
-}
-cv3.addEventListener("pointerdown", e => {
-  if (!accepts3()) return;
-  cv3.setPointerCapture(e.pointerId);
-  const r = cv3.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  ptr3.set(e.pointerId, [x, y]);
-  if (ptr3.size === 2) { const [a, b] = [...ptr3.values()]; pinch3 = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) }; drag3 = null; return; }
-  drag3 = { x, y, x0: x, y0: y, t0: performance.now() }; setMode3(pickAt3(x, y));   // хванатото става активно
-  cv3.classList.add("dragging"); cv3.style.cursor = T3.mode === "pip" ? "grabbing" : "move";
+bindScope(cv3, "t3", {                                        // 4.12: общо в controls.js
+  down: (x, y) => { setTool("t3", pickAt3(x, y)); return T3.mode; },          // хванатото става активно
+  hover: (x, y) => pickAt3(x, y) === "needle" ? "grab" : "move",
+  move: (m, dx, dy) => { const s = scale3(); if (m === "needle") pendAdd(T3, dx / s, dy / s); else moveDish3(dx / s, dy / s); },
+  // 12.12: кратко щракване докарва върха на иглата до това място (височината остава)
+  click: (x, y) => { if (!clickAimOn()) return; start3(); pendTo(T3, at3(x, y), tip3()); },
 });
-cv3.addEventListener("pointermove", e => {
-  if (!ptr3.has(e.pointerId)) {
-    if (e.pointerType === "mouse") { const r0 = cv3.getBoundingClientRect(); cv3.style.cursor = pickAt3(e.clientX - r0.left, e.clientY - r0.top) === "pip" ? "grab" : "move"; }
-    return;
-  }
-  const r = cv3.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  ptr3.set(e.pointerId, [x, y]);
-  if (pinch3 && ptr3.size >= 2) {
-    const [a, b] = [...ptr3.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    if (d > pinch3.d * 1.3) { setObj3(T3.obj + 1); pinch3.d = d; } else if (d < pinch3.d / 1.3) { setObj3(T3.obj - 1); pinch3.d = d; }
-    return;
-  }
-  if (!drag3) return;
-  const dx = x - drag3.x, dy = y - drag3.y;
-  if (dx || dy) { start3(); const s = scale3(); if (T3.mode === "pip") { pend3[0] += dx / s; pend3[1] += dy / s; } else moveDish3(dx / s, dy / s); }
-  drag3.x = x; drag3.y = y;
-});
-function end3(e) {
-  // 12.12: „Упражнение“ - кратко щракване (без влачене) докарва върха на иглата до това място (височината остава)
-  if (drag3 && e.type === "pointerup" && (GAME.practice || lvl2() === 1) && CLICK_AIM2 && accepts3() && ptr3.size === 1
-      && Math.hypot(drag3.x - drag3.x0, drag3.y - drag3.y0) < 5 && performance.now() - drag3.t0 < 350) {
-    const s = scale3(), wx = T3.cam[0] + (drag3.x0 - W3 / 2) / s, wy = T3.cam[1] + (drag3.y0 - H3 / 2) / s, tp = tip3();
-    start3(); pend3 = [wx - tp[0], wy - tp[1]];
-  }
-  ptr3.delete(e.pointerId); if (ptr3.size < 2) pinch3 = null; if (!ptr3.size) { drag3 = null; cv3.classList.remove("dragging"); }
-}
-cv3.addEventListener("pointerup", end3); cv3.addEventListener("pointercancel", end3);
-let wheel3 = 0;
-cv3.addEventListener("wheel", e => {
-  if (!e.ctrlKey) return;                          // само щипването сменя обектива
-  e.preventDefault(); wheel3 += e.deltaY; const step = 25;
-  while (wheel3 <= -step) { setObj3(T3.obj + 1); wheel3 += step; }
-  while (wheel3 >= step) { setObj3(T3.obj - 1); wheel3 -= step; }
-}, { passive: false });
 
-const keys3 = new Set();
-document.addEventListener("keydown", e => {
-  if ($("stage3").hidden) return;
-  const k = keyOf(e);
-  if (!$("help3").hidden) { if (k === "h" || k === "escape") { S3close(); e.preventDefault(); } return; }
-  if ([" ", "enter", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
-  keys3.add(k);
-  if (e.repeat) return;
-  if (k === "h") S3open();
-  else if (["1", "2", "3", "4", "5"].includes(k)) setObj3(+k - 1);
-  else if (k === "r") newDrop3();
-  else if (k === "m") toggleHand3();
-  else if (k === "enter") { if (!$("result3").hidden) newDrop3(); else check3(); }
-});
-document.addEventListener("keyup", e => keys3.delete(keyOf(e)));
-window.addEventListener("blur", () => { keys3.clear(); T3.holdAsp = T3.holdExp = T3.holdDown = T3.holdUp = false; });
+const keys3 = STAGES.t3.keys;                               // 4.12: клавиатурата и бутоните - controls.js
 
-function holdButton(el, prop) {
-  const on = e => { if (!accepts3()) return; e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {}
-                    T3[prop] = true; start3(); el.classList.add("on"); };
-  const off = () => { T3[prop] = false; el.classList.remove("on"); };
-  el.addEventListener("pointerdown", on);
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => el.addEventListener(ev, off));
-}
-holdButton($("btnAsp3"), "holdAsp");
-holdButton($("btnExp3"), "holdExp");
-holdButton($("btnDown3"), "holdDown");
-holdButton($("btnUp3"), "holdUp");
-function setMode3(m) {
-  T3.mode = m;
-  $("mode3Pip").setAttribute("aria-pressed", m === "pip");
-  $("mode3Dish").setAttribute("aria-pressed", m === "dish");
-}
-$("mode3Pip").onclick = () => setMode3("pip");
-$("mode3Dish").onclick = () => setMode3("dish");
-
-function toggleHand3() {
-  if (T3.session.state === "running") {
-    toast3([T("Смяната на ръката започва ново упражнение."), T("Натисни „Нова капка“ и тогава я смени.")], "info", 2600);
-    return;
-  }
-  S.side = -S.side;
-  document.querySelectorAll("#pickHand .btn").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === S.side));
-  newDrop3(); where3();
-  toast3([side3() > 0 ? T("Десняк: инжекционната пипета е отдясно.") : T("Левак: инжекционната пипета е отляво.")], "info", 1800);
-}
 function check3() {
-  if (!accepts3()) return;
-  start3();
-  T3.session.attempts++;
+  if (!checkBegin("t3")) return;
   const ev = evaluate3();
   if (!ev.ok) {
-    penalize(T3.pen, "failed_check");
-    for (const sp of ev.list || []) {
-      if (sp.morph !== "normal") penalize(T3.pen, "bad_morphology");
-      if (!sp.wasMotile) penalize(T3.pen, "immotile");
-      if (sp.dirIn < 0) penalize(T3.pen, "head_first");
-    }
-    toast3(ev.problems, "err", 4000); showLastCheck("lastCheck3", ev.problems, false); ui3(); return;
+    for (const sp of ev.list || []) for (const k of spermPens(sp)) penalize(T3.pen, k);
+    checkFailed("t3", ev.problems, T3.pen); return;
   }
   T3.session.state = "done";
-  $("toast3").hidden = true;
-  showLastCheck("lastCheck3", [T("Правилно!")], true);
-  T3.results.push({ n: T3.results.length + 1, t: T3.session.t, ok: T3.session.t <= limit3(), done: true, practice: GAME.practice, attempts: T3.session.attempts, depth: ev.s.uHead,
-                    score: penScore(T3.pen, false) });
+  checkOk("t3", [T("Правилно!")]);
+  T3.results.push({ ...checkRow("t3", T3.results.length + 1, T3.session.t), ok: T3.session.t <= limit3(), depth: ev.s.uHead, score: penScore(T3.pen, false) });
   showResult3(true, ev.s);
   ui3();
 }
 
 /* ---------------- интерфейс */
-$("obj3Minus").onclick = () => setObj3(T3.obj - 1);
-$("obj3Plus").onclick = () => setObj3(T3.obj + 1);
 $("btnCheck3").onclick = check3;
 $("btnNew3").onclick = newDrop3;
 $("res3Next").onclick = newDrop3;
-$("btnHand3").onclick = toggleHand3;
+$("btnHand3").onclick = () => toggleHand("t3");
 function levelUi3() {
   // 4.10: бутонът „Ниво“ е и в етап 5 (същото ниво за обездвижването)
   for (const id of ["btnLevel3", "btnLevel5"]) {
@@ -700,119 +567,51 @@ function levelUi3() {
 }
 $("btnLevel3").onclick = () => { LEVEL2 = LEVEL2 === 1 ? 2 : 1; levelUi3(); newDrop3(); };
 $("btnLevel5").onclick = () => { LEVEL2 = LEVEL2 === 1 ? 2 : 1; levelUi3(); };        // в етап 5 - без ново блюдо
-$("help3Close").onclick = () => S3close();
-$("help3").addEventListener("click", e => { if (e.target === $("help3")) S3close(); });
-function S3open() {
-  $("help3Hand").textContent = S.side < 0 ? T("Десняк: инжекционната пипета е отдясно.") : T("Левак: инжекционната пипета е отляво (огледално на десняк).");
-  T3.paused = true; $("help3").hidden = false; $("help3Close").focus();
-}
-function S3close() { $("help3").hidden = true; T3.paused = false; }
-window.S3open = S3open;
 function updLoadUI() { renderCnt(); }                 // числата в менюто: виж CNT
 function where3() {
-  $("where").textContent = T`Етап 2: сперматозоидът (${T3.n} сперматозоида${T3.load > 1 ? T`, ${T3.load} в иглата` : ""}, ${S.side < 0 ? T("десняк") : T("левак")}${GAME.practice ? T(", упражнение") : ""})`;
-  $("title3").textContent = $("where").textContent + T(" · версия 4.11.1");
+  setWhere("t3", T("Етап 2: сперматозоидът"), [T`${T3.n} сперматозоида`, nInNeedle(T3.load)]);
 }
-$("rb3Menu").onclick = () => showMenu();
-$("rb3Help").onclick = () => S3open();
-$("startStage3").onclick = () => {
-  enterFS();
-  document.body.classList.add("in-stage");
-  $("menu").hidden = true; $("stage").hidden = true; $("stage3").hidden = false; $("stage4").hidden = true; $("stage5").hidden = true; $("stage1").hidden = true;
-  $("btnMenu").hidden = false; $("btnHelp").hidden = false;
+function open2() {                                          // 4.12: общото отваряне - openStage (ui.js)
   T3.n = CNT.s2; T3.load = CNT.s2load;
-  T3.results = []; where3(); resize3(); newDrop3(); S3open();
-};
+  T3.results = []; where3(); resize3(); newDrop3(); helpOpen("t3");
+}
 
-let toast3Timer = 0;
-function toast3(lines, kind, ms) {
-  const t = $("toast3");
-  t.innerHTML = lines.map(l => `<div>${l}</div>`).join("");
-  t.className = "toast " + (kind === "err" ? "" : kind);
-  t.hidden = false; clearTimeout(toast3Timer);
-  toast3Timer = setTimeout(() => { t.hidden = true; }, ms || 3000);
-}
 function showResult3(ok, sp) {
-  $("res3Title").textContent = ok ? T`Готово! Време: ${T3.session.t.toFixed(1)} s` : T`Времето изтече (${limit3()} s)`;
-  $("res3Title").className = ok ? "ok" : "bad";
-  $("res3Body").innerHTML = ok
-    ? T`${GAME.practice ? "" : T`<p><b>Точки: ${penScore(T3.pen, false)} / ${SCORE.start}</b></p>`}<p>Сперматозоид: нормален, обездвижен, с опашката напред</p><p>Главата е на ${sp.uHead.toFixed(0)} µm от върха</p><p>Проверки: ${T3.session.attempts}</p>`
-    : T`<p>Проверки: ${T3.session.attempts}</p>`;
-  $("result3").hidden = false; $("res3Auto").hidden = true;
-  if (ok) startAutoNext("s3", "res3Auto", T("Следващата капка"), newDrop3);
-  $("res3Next").focus();
+  resultBox("t3", ok, ok ? T`Готово! Време: ${T3.session.t.toFixed(1)} s` : T`Времето изтече (${limit3()} s)`, ok
+    ? T`${pointsLine(penScore(T3.pen, false))}<p>Сперматозоид: нормален, обездвижен, с опашката напред</p><p>Главата е на ${sp.uHead.toFixed(0)} µm от върха</p><p>Проверки: ${T3.session.attempts}</p>`
+    : T`<p>Проверки: ${T3.session.attempts}</p>`, ok ? [T("Следващата капка"), newDrop3] : null);
 }
-function set3(id, text, cls) { const el = $(id); el.textContent = text; el.className = cls || ""; }
 function ui3() {
-  if (T3.pen) renderPen(T3.pen, "errs3", "score3", T3.session.state === "expired");
+  if (T3.pen) renderPen(T3.pen, "errs3", "score3", T3.session.state === "expired", T3.session.state !== "running");
   const ins = insideSperm();
-  set3("w3Z", PIP2.text(pressed3() ? T(", допира") : ""), pressed3() ? "ok" : "");
-  set3("w3Flow", { 1: T("засмукване"), "-1": T("изтласкване"), 0: T("няма") }[T3.flow] + flowWord3(), T3.flow ? (T3.flowK >= 1.5 ? "warn" : "on") : "");
+  setRow("w3Z", PIP2.text(pressed3() ? T(", допира") : ""), pressed3() ? "ok" : "");
+  setRow("w3Flow", injWord(T3.flow, T3.flowK), injCls(T3.flow, T3.flowK));
   if (ins) {
-    set3("w3In", T3.load > 1 ? T`${insideList().length} от ${T3.load}` : T("да"), insideList().length >= T3.load ? "ok" : "");
-    set3("w3Immob", ins.damaged ? T("повреден") : ins.immobilized ? T("да") : T("не"), ins.immobilized && !ins.damaged ? "ok" : "bad");
-    set3("w3Dir", ins.dirIn > 0 ? T("опашката") : T("главата"), ins.dirIn > 0 ? "ok" : "bad");
-    set3("w3Depth", `${ins.uHead.toFixed(0)} µm`, ins.uHead >= C3.HEAD_MIN && ins.uHead <= C3.HEAD_MAX ? "ok" : "");
-  } else { set3("w3In", T("няма")); set3("w3Immob", "–"); set3("w3Dir", "–"); set3("w3Depth", "–"); }
-  set3("w3Obj", OBJ3[T3.obj][0]);
-  set3("w3Mag", `${MAG3[T3.obj]}x`);
-  set3("w3Count", String(T3.sperm.length));
-  set3("w3Immobs", String(T3.sperm.filter(s => s.immobilized).length));
-  set3("w3Hand", S.side < 0 ? T("десняк") : T("левак"));
-  $("obj3Out").textContent = OBJ3[T3.obj][0];
-  $("btnHand3").textContent = S.side < 0 ? T("Превключи на левак") : T("Превключи на десняк");
-  $("btnHand3").disabled = T3.session.state === "running";
-  $("btnHand3").title = T3.session.state === "running" ? T("Смяната на ръката започва ново упражнение") : "M";
-  const ss = T3.session, rem = Math.max(0, limit3() - ss.t), tEl = $("timer3");
+    setRow("w3In", T3.load > 1 ? T`${insideList().length} от ${T3.load}` : T("да"), insideList().length >= T3.load ? "ok" : "");
+    setRow("w3Immob", ins.damaged ? T("повреден") : ins.immobilized ? T("да") : T("не"), ins.immobilized && !ins.damaged ? "ok" : "bad");
+    setRow("w3Dir", ins.dirIn > 0 ? T("опашката") : T("главата"), ins.dirIn > 0 ? "ok" : "bad");
+    setRow("w3Depth", `${ins.uHead.toFixed(0)} µm`, ins.uHead >= C3.HEAD_MIN && ins.uHead <= C3.HEAD_MAX ? "ok" : "");
+  } else { setRow("w3In", T("няма")); setRow("w3Immob", "–"); setRow("w3Dir", "–"); setRow("w3Depth", "–"); }
+  objUi("t3", "w3Obj");
+  setRow("w3Mag", `${MAG3[T3.obj]}x`);
+  setRow("w3Count", String(T3.sperm.length));
+  setRow("w3Immobs", String(T3.sperm.filter(s => s.immobilized).length));
+  setRow("w3Hand", handWord());
+  handBtnUi("t3");
+  const ss = T3.session;
   $("timerTitle3").textContent = GAME.practice ? T("Време (упражнение)") : T("Време");
-  if (ss.state === "done") { tEl.textContent = `${ss.t.toFixed(1)} s`; tEl.className = "timer done"; }
-  else if (GAME.practice) { tEl.textContent = fmtT(ss.t); tEl.className = "timer " + (ss.t > limit3() ? "warn" : ""); }
-  else { tEl.textContent = fmtT(rem); tEl.className = "timer " + (rem <= T_CRIT ? "crit" : rem <= T_WARN ? "warn" : ""); }
-  $("tstatus3").textContent = { ready: T("Тръгва при първото действие"),
-    running: GAME.practice ? T`Упражнение, без лимит. Проверки: ${ss.attempts}` : T`Тече. Проверки: ${ss.attempts}`,
-    done: T("Сперматозоидът е готов"), expired: T("Времето изтече"), fatal: fatalTxt() }[ss.state];
-  const list = $("results3");
-  if (T3.results.length || T3.results.fatal) {
-    list.innerHTML = T3.results.slice(-10).map(r =>
-      T`<li class="${r.ok ? "ok" : r.practice ? "warn" : "bad"}"><span>Опит ${r.n}</span><span>${r.done ? r.t.toFixed(1) + " s" : T("изтекло")}${r.practice ? "" : T`, ${r.score} т.`}</span></li>`).join("");
-    $("inTime3").textContent = avgLine(T3.results, T3.results.length) || T`Успешни до ${limit3()} s: ${T3.results.filter(r => r.ok).length} от ${T3.results.length}`;
-  } else { list.innerHTML = T('<li class="empty">Още няма завършени опити</li>'); $("inTime3").textContent = ""; }
+  renderTimer("t3", ss.t, limit3(), ss.state === "done" ? ss.t : null);
+  renderStatus("t3", ss, { done: T("Сперматозоидът е готов") });
+  renderResults("t3", T("Опит"), T("Още няма завършени опити"), T3.results.length,
+    T`Успешни до ${limit3()} s: ${T3.results.filter(r => r.ok).length} от ${T3.results.length}`);
 }
 
 /* ---------------- рисуване */
-function resize3() {
-  const box = $("scope3").getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  W3 = Math.max(200, box.width); H3 = Math.max(200, box.height);
-  cv3.width = Math.round(W3 * dpr); cv3.height = Math.round(H3 * dpr);
-  ctx3.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-if (window.ResizeObserver) new ResizeObserver(resize3).observe($("scope3"));
-window.addEventListener("resize", resize3);
+function resize3() { [CV3.W, CV3.H, CV3.g] = fitCanvas(cv3, "scope3"); }
+watchScope("t3", resize3);
 
-function headPoly(sp, c, heading, s) {
-  const [ls, ws] = sp.headScale(), a = C3.HEAD_LEN * ls / 2, b = C3.HEAD_W * ws / 2, pts = [];
-  for (let i = 0; i < 14; i++) {
-    const t = 2 * Math.PI * i / 14, ra = sp.morph === "amorphous" ? sp.amorph[i % 10] : 1;
-    const v = rot2([a * Math.cos(t) * ra, b * Math.sin(t) * ra * (Math.cos(t) > 0 ? 0.92 : 1)], heading);
-    pts.push([c[0] + v[0] * s, c[1] + v[1] * s]);
-  }
-  return pts;
-}
-function drawSperm(sp, head, heading, neck, pts, fade) {
-  const s = scale3(), g = ctx3;
-  g.lineCap = "round"; g.lineJoin = "round";
-  g.strokeStyle = fade ? "rgba(92,94,88,0.75)" : COL3.tail; g.lineWidth = Math.max(1, 0.55 * s);
-  g.beginPath(); pts.forEach((p, i) => { const q = w2s3(...p); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke();
-  g.strokeStyle = COL3.mid; g.lineWidth = Math.max(1, 1.0 * s);
-  g.beginPath(); g.moveTo(...w2s3(...neck)); g.lineTo(...w2s3(...pts[0])); g.stroke();
-  const poly = headPoly(sp, w2s3(...head), heading, s);
-  g.beginPath(); poly.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath();
-  g.fillStyle = sp.damaged ? COL3.damaged : COL3.head; g.fill();
-  g.strokeStyle = COL3.headEdge; g.lineWidth = Math.max(1, 0.5 * s); g.stroke();
-}
 // Всеки сперматозоид е ясен или размазан според разстоянието си до фокуса (капка 100 µm). За да е бързо (филтърът blur
 // е скъп за всеки поотделно), размазаните се рисуват в малко платно и се разтягат: по-малко платно - по-размазано.
-const BLUR_BUF3 = [null, null];
 // 10.12: къде ще кацне вдигнатият връх; зелено - под него е опашка (в зоната близо до главата, напречно); жълто -
 // опашка, но далеч от главата или почти успоредна; червено - глава. Само в „Упражнение“ и с [stage2] aim_hint = yes.
 function aimState3() { const r = aimCalc3(); return r ? r.st : null; }
@@ -823,16 +622,11 @@ function aimCalc3() {
   let st = "none";
   for (const s of T3.sperm) {
     if (s.inside || s.damaged || (s.z || 0) > zt + 1) continue;
-    const { neck, pts } = s.body(T3.t);
-    if (segDist(s.pos, a, b) < C3.CONTACT + C3.HEAD_W / 2 * s.headScale()[1] || segDist(neck, a, b) < C3.CONTACT || segDist(pts[0], a, b) < C3.CONTACT) return { st: "head" };
+    const hit = tailAt(s, a, b, tol);
+    if (hit.head) return { st: "head" };
     if (s.immobilized || !s.motile) continue;
-    let i = -1, md = tol;
-    for (let j = 1; j < pts.length; j++) { const d = segDist(pts[j], a, b); if (d < md) { md = d; i = j; } }
-    if (i > 0) {
-      const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1];
-      const ang = Math.acos(Math.min(1, Math.abs(dx) / Math.max(1e-6, Math.hypot(dx, dy)))) * 180 / Math.PI;
-      const f = i / (pts.length - 1);
-      if (ang >= C3.MIN_ANGLE && f >= C3.IMMOB_ZONE[0] && f <= C3.IMMOB_ZONE[1]) { T3.aimSp = s; return { st: "ok", sp: s }; }
+    if (hit.i) {
+      if (hit.ang >= C3.MIN_ANGLE && hit.f >= C3.IMMOB_ZONE[0] && hit.f <= C3.IMMOB_ZONE[1]) { T3.aimSp = s; return { st: "ok", sp: s }; }
       st = "tail";
     }
   }
@@ -865,77 +659,42 @@ function drawFreeAll3(F) {
     const dz = Math.abs((sp.z || 0) - F), px = dz * BLUR_PER_UM[T3.obj] * s;
     bins[px < 1.5 ? 0 : px < 5 ? 1 : 2].push([sp, dz]);
   }
-  [[2, 6], [1, 2.5]].forEach(([b, k], i) => {               // първо най-размазаните, после средните
-    if (!bins[b].length) return;
-    const w = Math.max(1, Math.ceil(W3 / k)), h = Math.max(1, Math.ceil(H3 / k));
-    const c = BLUR_BUF3[i] || (BLUR_BUF3[i] = document.createElement("canvas"));
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(1 / k, 0, 0, 1 / k, 0, 0);
-    const keep = ctx3; ctx3 = g;
-    try { for (const [sp, dz] of bins[b]) { g.globalAlpha = Math.max(0.2, 1 - dz / 35); drawFree(sp); } }
-    finally { ctx3 = keep; }
-    ctx3.save(); ctx3.imageSmoothingEnabled = true; ctx3.drawImage(c, 0, 0, W3, H3); ctx3.restore();
-  });
-  for (const [sp, dz] of bins[0]) { ctx3.save(); ctx3.globalAlpha = Math.max(0.2, 1 - dz / 35); drawFree(sp); ctx3.restore(); }
+  for (const [b, k] of [[2, 6], [1, 2.5]])                  // първо най-размазаните, после средните (drawDownscaled - needle.js)
+    if (bins[b].length) drawDownscaled(CV3.g, "free" + b, k, 1, g => { for (const [sp, dz] of bins[b]) { g.globalAlpha = Math.max(0.2, 1 - dz / 35); drawFree(sp, g); } });
+  for (const [sp, dz] of bins[0]) { CV3.g.save(); CV3.g.globalAlpha = Math.max(0.2, 1 - dz / 35); drawFree(sp, CV3.g); CV3.g.restore(); }
 }
-function drawFree(sp) {
-  const { neck, pts } = sp.body(T3.t);
-  drawSperm(sp, sp.pos, sp.heading, neck, pts, false);
+const P3 = p => w2s3(...p);
+function drawFree(sp, g) {
+  const { neck, pts } = sp.body(T3.t), s = scale3();
+  drawSpermBody(g, P3, s, sp, { head: sp.pos, heading: sp.heading, neck, pts }, false);
   if (sp.morph === "doublehead") {                       // втора глава, леко встрани
-    const off = rot2([0.6 * C3.HEAD_LEN, 1.4 * C3.HEAD_W], sp.heading), s = scale3(), g = ctx3;
-    const poly = headPoly(sp, w2s3(sp.pos[0] + off[0] * 0.5, sp.pos[1] + off[1] * 0.5), sp.heading + 0.5, s);
-    g.beginPath(); poly.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath();
-    g.fillStyle = sp.damaged ? COL3.damaged : COL3.head; g.fill(); g.strokeStyle = COL3.headEdge; g.lineWidth = Math.max(1, 0.5 * s); g.stroke();
+    const off = rot2([0.6 * C3.HEAD_LEN, 1.4 * C3.HEAD_W], sp.heading);
+    drawHead(g, sp, w2s3(sp.pos[0] + off[0] * 0.5, sp.pos[1] + off[1] * 0.5), sp.heading + 0.5, s);
   }
   if (sp.morph === "double") {
     const p2 = sp.body(T3.t, Math.PI, 3).pts;
-    ctx3.strokeStyle = COL3.tail; ctx3.lineWidth = Math.max(1, 0.55 * scale3());
-    ctx3.beginPath(); p2.forEach((p, i) => { const q = w2s3(...p); i ? ctx3.lineTo(...q) : ctx3.moveTo(...q); }); ctx3.stroke();
+    g.strokeStyle = COL3.tail; g.lineWidth = Math.max(1, 0.55 * s);
+    tracePath(g, p2, P3); g.stroke();
   }
 }
-function drawInside(sp) {
-  const side = side3(), head = axisPoint(sp.uHead), tailDir = side * sp.dirIn;
-  const heading = Math.atan2(0, -tailDir), hl = C3.HEAD_LEN * sp.headScale()[0];
-  const neck = [head[0] + tailDir * hl / 2, head[1]], midEnd = [neck[0] + tailDir * C3.MID_LEN, neck[1]];
-  const L = sp.tailLen(), pts = [midEnd];
-  for (let i = 1; i <= C3.TAIL_SEG; i++) {
-    const lat = sp.motile ? 1.2 * Math.sin(C3.WAVE_K * i * L / C3.TAIL_SEG - C3.WAVE_W * T3.t) : 0;
-    pts.push([midEnd[0] + tailDir * L * i / C3.TAIL_SEG, midEnd[1] + lat]);
-  }
-  drawSperm(sp, head, heading, neck, pts, true);
-}
+function drawInside(sp, g = CV3.g) { drawSpermBody(g, P3, scale3(), sp, spermPose(sp, axisPoint(sp.uHead), side3() * sp.dirIn, T3.t), true); }
 function drawInsideAll3() {
   // 4.10.1 (Тихомир, 20.12): сперматозоидите в иглата са размазани колкото иглата (при Z / X и при вдигната игла)
   const list = insideList(); if (!list.length) return;
   const bl = needleBlurPVP(T3.z, T3.F, T3.obj, scale3());
-  if (bl <= 0.03) { for (const ins of list) drawInside(ins); return; }
-  const k = Math.max(1, bl * 14 / 1.2), w = Math.max(1, Math.ceil(W3 / k)), h = Math.max(1, Math.ceil(H3 / k));
-  const c = drawInsideAll3.buf || (drawInsideAll3.buf = document.createElement("canvas"));
-  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-  const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(1 / k, 0, 0, 1 / k, 0, 0);
-  const keep = ctx3; ctx3 = g;
-  try { for (const ins of list) drawInside(ins); } finally { ctx3 = keep; }
-  ctx3.save(); ctx3.globalAlpha = Math.max(0, 1 - 0.85 * bl); ctx3.imageSmoothingEnabled = true; ctx3.imageSmoothingQuality = "high";
-  ctx3.drawImage(c, 0, 0, w, h, 0, 0, w * k, h * k); ctx3.restore();
+  drawDownscaled(CV3.g, "in", bl > 0.03 ? Math.max(1, bl * 14 / 1.2) : 1, bl > 0.03 ? Math.max(0, 1 - 0.85 * bl) : 1, g => { for (const ins of list) drawInside(ins, g); });
 }
 function drawPipette3() {
   // общата игла; фокусът е на дъното: колкото по-високо е върхът, толкова по-размазана е
   const [tx, ty] = w2s3(...tip3());
-  drawNeedle(ctx3, { tx, ty, sd: side3(), s: scale3(), blur: needleBlurPVP(T3.z, T3.F, T3.obj, scale3()), W: W3, pressedDot: pressed3(), ...needleLook(T3.bend) });
+  drawNeedle(CV3.g, { tx, ty, sd: side3(), s: scale3(), blur: needleBlurPVP(T3.z, T3.F, T3.obj, scale3()), W: CV3.W, pressedDot: pressed3(), ...needleLook(T3.bend) });
 }
 function draw3() {
-  const g = ctx3, s = scale3();
-  g.fillStyle = COL3.oil; g.fillRect(0, 0, W3, H3);
-  const [dx, dy] = w2s3(0, 0);
-  g.beginPath(); g.arc(dx, dy, C3.DROP_R * s, 0, 2 * Math.PI); g.fillStyle = COL3.pvp; g.fill();
-  g.lineWidth = Math.max(2, 3 * s); g.strokeStyle = COL3.edge; g.stroke();
-  for (const od of T3.oilDrops || []) {             // капки минерално олио: по-тъмна и по-дебела стена (11.11)
-    const [ox, oy] = w2s3(...od.pos), R = od.r * s;
-    g.beginPath(); g.arc(ox, oy, R, 0, 2 * Math.PI); g.fillStyle = "rgba(232,228,205,0.55)"; g.fill();
-    g.lineWidth = Math.max(2, 0.18 * R); g.strokeStyle = "rgba(55,55,48,0.75)"; g.stroke();
-    g.beginPath(); g.arc(ox - R * 0.3, oy - R * 0.3, R * 0.18, 0, 2 * Math.PI); g.fillStyle = "rgba(255,255,255,0.5)"; g.fill();
-  }
-  if (T3.shard) { const [px, py] = w2s3(...T3.shard.pos); drawShard(g, px, py, T3.shard, s, Math.min(1, Math.abs(T3.F ?? 0) / 30)); }   // на дъното
+  const g = CV3.g, s = scale3();
+  g.fillStyle = COL3.oil; g.fillRect(0, 0, CV3.W, CV3.H);
+  drawDrop(g, ...w2s3(0, 0), C3.DROP_R, s, COL3.pvp);
+  for (const od of T3.oilDrops || []) drawOil(g, ...w2s3(...od.pos), od.r * s);   // капки минерално олио (needle.js)
+  drawShards(g, "t3", p => w2s3(...p), s, Math.min(1, Math.abs(T3.F ?? 0) / 30));   // на дъното
   const high = T3.z > 3;
   if (high) drawPipette3();                         // размазаната пипета е „зад“ фокусираните сперматозоиди
   drawFreeAll3(T3.F);
@@ -948,60 +707,32 @@ function draw3() {
   if (!high) drawPipette3();
   drawInsideAll3();
   { const [ax, ay] = w2s3(...tip3()); drawAim3(g, ax, ay, s); }
-  // кадър на камерата: леко потъмняване към ъглите
-  const cx = W3 / 2, cy = H3 / 2, R = Math.hypot(W3, H3) / 2;
-  const grad = g.createRadialGradient(cx, cy, R * 0.78, cx, cy, R);
-  grad.addColorStop(0, "rgba(0,0,0,0)"); grad.addColorStop(1, "rgba(0,0,0,0.07)");
-  g.fillStyle = grad; g.fillRect(0, 0, W3, H3);
-  // мащабна скала
-  const tgt = Math.max(70, W3 * 0.12); let L = 10;
-  for (const o of [10, 20, 50, 100, 200, 500]) if (Math.abs(o * s - tgt) < Math.abs(L * s - tgt)) L = o;
-  const x1 = W3 - 28 - L * s, y = H3 - 24;
-  g.strokeStyle = "#1E1E1E"; g.lineWidth = 4; g.beginPath(); g.moveTo(x1, y); g.lineTo(x1 + L * s, y); g.stroke();
-  g.fillStyle = "#1E1E1E"; g.font = '500 14px "IBM Plex Sans", sans-serif'; g.textAlign = "center"; g.textBaseline = "bottom";
-  g.fillText(`${L} µm`, x1 + L * s / 2, y - 5);
-  hudStage(g, H3, "t3");
+  drawScopeFrame(g, CV3.W, CV3.H, s);                               // 4.12: needle.js
+  hudStage(g, CV3.H, "t3");
 }
 
 /* ---------------- цикъл */
-let last3 = performance.now(), ui3Acc = 0;
-function frame3(now) {
-  const dt = Math.min(0.05, (now - last3) / 1000); last3 = now;
-  if (!$("stage3").hidden) {
-    if (!T3.paused) {
-      const has = k => keys3.has(k), fine = has("shift");
-      if (accepts3()) {
-        applyPending3(dt);
-        const k = fine ? FINE : 1;
-        const px = (has("arrowright") ? 1 : 0) - (has("arrowleft") ? 1 : 0), py = (has("arrowdown") ? 1 : 0) - (has("arrowup") ? 1 : 0);
-        if (px || py) { start3(); const n = Math.hypot(px, py), v = C3.PIP_SPEED * k * dt; movePip3(px / n * v, py / n * v); }
-        const dx = (has("d") ? 1 : 0) - (has("a") ? 1 : 0), dy = (has("s") ? 1 : 0) - (has("w") ? 1 : 0);
-        if (dx || dy) { start3(); const n = Math.hypot(dx, dy), v = C3.STAGE_SPEED * k * dt; moveDish3(dx / n * v, dy / n * v); }
-        const dz = ((has("q") || T3.holdUp) ? 1 : 0) - ((has("e") || T3.holdDown) ? 1 : 0);
-        if (dz) start3();
-        PIP2.move(dz * C3.Z_SPEED * k * dt, dt,
-                  u => { movePip3(-side3() * u, 0); if (u > 0 && !T3.bend.bend) dragHint3(); }, () => breakNeedle3(T3.bend, z => { T3.z = z; }), bendHint3);
-        const asp = has(" ") || T3.holdAsp, exp = has("b") || T3.holdExp;
-        T3.flow = asp && !exp ? 1 : exp && !asp ? -1 : 0;
-        flowRamp3(T3.flow, dt, fine);
-        if (T3.flow) start3();
-      } else T3.flow = 0;
-      sim3(dt, fine);
-      if (events3.length) { const [lines, kind] = events3[events3.length - 1]; toast3(lines, kind); events3 = []; }
-      const ss = T3.session;
-      if (ss.state === "running") {
-        ss.t += dt;
-        if (!GAME.practice && ss.t >= limit3()) {
-          ss.t = limit3(); ss.state = "expired";
-          T3.results.push({ n: T3.results.length + 1, t: limit3(), ok: false, attempts: ss.attempts, score: 0 });
-          showResult3(false);
-        }
-      }
-    }
-    draw3();
-    ui3Acc += dt; if (ui3Acc > 0.1) { ui3(); ui3Acc = 0; }
+function frame3(dt) {                                       // 4.12: от общия цикъл (controls.js: frameLoop)
+  if (!T3.paused) {
+    const has = k => keys3.has(k), fine = has("shift");
+    if (accepts3()) {
+      pendStep(T3, dt, movePip3);
+      const k = fine ? FINE : 1;
+      const [px, py] = keyXY(keys3, "needle");
+      joy(px, py, C3.PIP_SPEED * k * dt, movePip3, start3);
+      const [dx, dy] = keyXY(keys3, "dish");
+      joy(dx, dy, C3.STAGE_SPEED * k * dt, moveDish3, start3);
+      const dz = keyAx(keys3, "needle", "z", T3.holdUp, T3.holdDown);
+      if (dz) start3();
+      PIP2.drive(dz * C3.Z_SPEED * k * dt, dt);
+      T3.flow = injCmd(T3);                                    // 4.12: инжекторът - needle.js
+      injRamp(T3, T3.flow, dt, fine);
+      if (T3.flow) start3();
+    } else T3.flow = 0;
+    sim3(dt, fine);
+    clockStep("t3", dt, limit3(), () => showResult3(false));
   }
-  requestAnimationFrame(frame3);
+  uiTick("t3", dt);
 }
 // една стъпка на сперматозоидите, обездвижването и засмукването (етап 2 и етап 5)
 function sim3(dt, fine) {
@@ -1015,7 +746,7 @@ function sim3(dt, fine) {
         // стъклото; по-високо минава под нея (на фокус е той, иглата е размазана) - 4.9, по шефа
         const descending = T3.z < (T3.prevZ ?? T3.z) - 1e-6;   // 10.12: слизащата игла не бута встрани
         if (!sp.inside && !descending && !sucked && underPipette(sp.pos) && needleHits3(sp)) {   // засмукваният влиза в отвора
-          const [tx, ty] = tip3(), d = Math.max(0, side3() * (sp.pos[0] - tx)), edge = pipOuter(d) + 2;
+          const [tx, ty] = tip3(), d = Math.max(0, side3() * (sp.pos[0] - tx)), edge = needleOuter(d) + 2;
           sp.pos = [sp.pos[0], sp.pos[1] >= ty ? ty + edge : ty - edge];
           if (sp.motile && !sp.pin) {                    // завива покрай иглата - по посоката, която е по-близо
             const ax = Math.cos(sp.heading) >= 0 ? 0 : Math.PI, w = Math.atan2(Math.sin(ax - sp.heading), Math.cos(ax - sp.heading));
@@ -1041,7 +772,7 @@ function sim3(dt, fine) {
         if (T3.bottomDrag > C3.BOTTOM_DRAG) {
           T3.bottomDrag = 0;
           penalize(T3.pen, "bottom_drag");
-          events3.push([[T("Върхът се влачи по дъното. Докато доближаваш, дръж го 2–3 µm"), T("над дъното и го спусни само за рязането (Shift + E спуска бавно).")], "warn"]);
+          say([T("Върхът се влачи по дъното. Докато доближаваш, дръж го 2–3 µm"), T("над дъното и го спусни само за рязането (Shift + E спуска бавно).")], "warn");
         }
       } else T3.bottomDrag = 0;
       if (accepts3()) { pinStep3(dt); stunStep3(dt); dropStep3(b); }
@@ -1049,4 +780,3 @@ function sim3(dt, fine) {
       T3.zTop = pressed3() ? 0 : Math.max(T3.zTop || 0, T3.z);   // най-високо от последното кацане (10.12)
       if (accepts3()) flow3(dt, fine);
 }
-requestAnimationFrame(frame3);

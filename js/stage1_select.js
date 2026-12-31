@@ -10,13 +10,9 @@ const C1 = { IMMATURE: 0.2, DEGEN: 0.08, CLEAN: 0.31, DROP_R: 1150, STAGE_SPEED:
 // къде е полярното телце на снимките на зрелите ооцити: ъгъл в градуси (0 = вдясно, 90 = надолу), по снимката;
 // при липса - 270 (горе). Ориентирането на телцето на 12 или 6 часа се оценява при MII (4.9, по шефа)
 const ST1_PB = { MII: 225, A_a: 268, A_b: 270, A_c: 280, A_d: 280, A_e: 272, A_f: 275, A_g: 270, A_h: 265, A_i: 270, A_j: 285, A_k: 270, A_l: 258, A_m: 280, A_n: 285 };
-function pbClock1(o) {
-  const a = ST1_PB[o.key] ?? 270, deg = (o.flip ? 180 - a : a) + o.rot * 180 / Math.PI;
-  const h = ((((deg + 90) / 30) % 12) + 12) % 12;
-  return h < 0.05 ? 12 : h;
-}
-const pbErr1 = o => { const h = pbClock1(o); return Math.min(h === 12 ? 0 : Math.min(h, 12 - h), Math.abs(h - 6)); };
-const pbOk1 = o => pbErr1(o) <= C1.ORIENT_TOL_H;     // rules.ini [stage1]
+// часът и грешката - общите от oocyte.js (clockOf, orientErr), както в етапи 3 и 5
+function pbClock1(o) { const a = ST1_PB[o.key] ?? 270; return clockOf((o.flip ? 180 - a : a) * Math.PI / 180 + o.rot); }
+const pbOk1 = o => orientErr(pbClock1(o)) <= C1.ORIENT_TOL_H;     // rules.ini [stage1]
 const Q = { obj: 2, D: [0, 0], items: [], sel: -1, paused: true, results: [] };
 // подсказки „на какво да се гледа“ (бутон „Покажи отговора“, само в режим „Упражнение“); текстовете - за потвърждение от биолозите
 const HINT_MAT1 = {
@@ -37,11 +33,12 @@ const HINT_ANOM1 = {
 let GRADES = [[95, T("Отличен 6")], [87, T("Много добър 5")], [79, T("Добър 4")], [70, T("Среден 3")], [0, T("Слаб 2")]];
 function gradeOf(points) { for (const [min, name] of GRADES) if (points >= min) return T(name); return ""; }
 
-let W1 = 1, H1 = 1, ctx1 = null, imgs1 = {}, toast1Timer = 0;
+const CV1 = { g: null, W: 1, H: 1 };                  // 4.12: картината на етап 1 (g, W, H)
+const imgs1 = {};
 for (const [k, v] of Object.entries(ST1_SPRITES)) { const im = new Image(); im.src = v.src; imgs1[k] = im; }
-const scale1 = () => OBJ2[Q.obj][1] * (W1 / FIELD_REF);
-const v2s1 = (x, y) => [W1 / 2 + (x - Q.D[0]) * scale1(), H1 / 2 + (y - Q.D[1]) * scale1()];
-const accepts1 = () => !Q.paused && Q.session.state === "running";
+const scale1 = () => pxPerUm(OBJ2, Q.obj, CV1.W);              // 4.12: мащабът, мишката, клавиатурата - controls.js
+const v2s1 = (x, y) => toScreen(x, y, Q.D[0], Q.D[1], scale1(), CV1.W, CV1.H);
+const accepts1 = () => !Q.paused && Q.session.state === "running";   // само след „Старт“
 const limit1 = () => lim(1) * Q.items.length;
 function start1() { /* хронометърът тръгва само от бутона „Старт“ (4.7) */ }
 function go1() {
@@ -53,20 +50,16 @@ function lock1() {
   $("q1Work").classList.toggle("locked", locked); $("q1Left").classList.toggle("locked", locked); $("btnCheck1").disabled = locked;
   $("obj1Minus").disabled = locked; $("obj1Plus").disabled = locked;
 }
-function toast1(lines, kind, ms) {
-  const t = $("toast1"); t.innerHTML = lines.map(l => `<div>${l}</div>`).join(""); t.className = "toast " + (kind === "err" ? "" : kind);
-  t.hidden = false; clearTimeout(toast1Timer); toast1Timer = setTimeout(() => { t.hidden = true; }, ms || 3000);
-}
 function makeItem1() {
   // зрялост и аномалии по честотата на живо (настройки в правилата)
-  const r = Math.random(); let mat = "MII";
-  if (r < C1.DEGEN) mat = "DEG"; else if (r < C1.DEGEN + C1.IMMATURE) mat = Math.random() < 0.5 ? "MI" : "GV";
+  const r = rnd(); let mat = "MII";
+  if (r < C1.DEGEN) mat = "DEG"; else if (r < C1.DEGEN + C1.IMMATURE) mat = rnd() < 0.5 ? "MI" : "GV";
   let key = mat, anom = [];
   if (mat === "MII") {
-    if (Math.random() < C1.CLEAN) key = Math.random() < 0.5 ? "MII" : "A_a";
-    else { const ks = Object.keys(ANOM1), a = ks[Math.floor(Math.random() * ks.length)]; key = "A_" + a; anom = [a]; }
+    if (rnd() < C1.CLEAN) key = rnd() < 0.5 ? "MII" : "A_a";
+    else { const ks = Object.keys(ANOM1), a = ks[rPick(ks.length)]; key = "A_" + a; anom = [a]; }
   }
-  return { key, mat, anom, rot: Math.random() * 2 * Math.PI, flip: Math.random() < 0.5, ans: { mat: null, anom: new Set(), none: false }, ok: false, shown: false };
+  return { key, mat, anom, rot: rnd() * 2 * Math.PI, flip: rnd() < 0.5, ans: { mat: null, anom: new Set(), none: false }, ok: false, shown: false };
 }
 function newEx1() {
   const n = Math.max(1, Math.min(C1.MAXN, CNT.s1));
@@ -74,7 +67,7 @@ function newEx1() {
   // раздалечени ооцити; ако не се поберат, разстоянието постепенно намалява
   for (let gap = C1.GAP; Q.items.length < n && gap >= 2 * ZONA_OUT + 20; gap -= 40) {
     for (let k = 0; k < 4000 && Q.items.length < n; k++) {
-      const rr = (C1.DROP_R - 170) * Math.sqrt(Math.random()), a = Math.random() * 2 * Math.PI, p = [rr * Math.cos(a), rr * Math.sin(a)];
+      const rr = (C1.DROP_R - 170) * Math.sqrt(rnd()), a = rnd() * 2 * Math.PI, p = [rr * Math.cos(a), rr * Math.sin(a)];
       if (Q.items.some(o => Math.hypot(o.pos[0] - p[0], o.pos[1] - p[1]) < gap)) continue;
       Q.items.push({ ...makeItem1(), pos: p });
     }
@@ -83,15 +76,14 @@ function newEx1() {
   Q.items.sort((a, b) => (Math.round(a.pos[1] / 300) - Math.round(b.pos[1] / 300)) || (a.pos[0] - b.pos[0]));
   Q.items.forEach((o, i) => { o.no = i + 1; });
   Q.obj = 2; Q.D = [...Q.items[0].pos]; Q.sel = 0; Q.session = { t: 0, state: "ready" };
-  $("result1").hidden = true; $("toast1").hidden = true;
+  clearMsgs("s1");
   $("start1Info").textContent = `${Q.items.length} ${Q.items.length === 1 ? T("ооцит") : T("ооцита")} · ` +
     (GAME.practice ? T("упражнение, без лимит") : T`${limit1()} s за всички`);
   $("start1").hidden = false;
   buildStrip1(); where1(); panel1(); lock1(); ui1();
 }
 function where1() {
-  $("where").textContent = T`Етап 1: преценка на ооцитите (${Q.items.length} ${Q.items.length === 1 ? T("ооцит") : T("ооцита")}${GAME.practice ? T(", упражнение") : ""})`;
-  $("title1").textContent = $("where").textContent + T(" · версия 4.11.1");
+  setWhere("s1", T("Етап 1: преценка на ооцитите"), [nOocytes(Q.items.length)]);
 }
 /* ---------------- оценката в дясната лента */
 (function buildAnom1() {
@@ -137,7 +129,7 @@ $("btnShow1").onclick = () => { const o = Q.items[Q.sel]; if (!o || !accepts1() 
 function done1() {
   const o = Q.items[Q.sel]; if (!o || !accepts1()) return;
   if (!answered1(o)) {
-    toast1([o.ans.mat ? T("Отбележи аномалиите или „Без аномалии“.") : T("Първо избери зрялостта.")], "warn", 2600); return;
+    say([o.ans.mat ? T("Отбележи аномалиите или „Без аномалии“.") : T("Първо избери зрялостта.")], "warn", 2600); return;
   }
   o.ok = true;
   const n = Q.items.length, next = [...Array(n).keys()].map(k => (Q.sel + 1 + k) % n).find(i => !Q.items[i].ok);
@@ -181,7 +173,7 @@ function check1(expired) {
   if (!expired) {
     if (!accepts1()) return;
     const missing = Q.items.filter(o => !answered1(o)).map(o => o.no);
-    if (missing.length) { Q.missingToast = true; toast1([T`Не са оценени: ооцит ${missing.join(", ")}.`, T("За всеки отбележи зрялостта, а за MII и аномалиите (или „Без аномалии“).")], "warn", 3600); select1(missing[0] - 1); return; }
+    if (missing.length) { Q.missingToast = true; say([T`Не са оценени: ооцит ${missing.join(", ")}.`, T("За всеки отбележи зрялостта, а за MII и аномалиите (или „Без аномалии“).")], "warn", 3600); select1(missing[0] - 1); return; }
   }
   Q.session.state = expired ? "expired" : "done";
   const rows = Q.items.map(o => {
@@ -191,147 +183,89 @@ function check1(expired) {
     return `<tr><td>${o.no}</td><td>${ans}${o.shown ? T(" <small>(показан отговор)</small>") : ""}</td><td>${truth}</td>${GAME.practice ? "" : `<td><b>${r.score}</b></td>`}</tr>`;
   });
   Q.results = Q.items.map(o => ({ n: o.no, score: o.score, done: true }));
-  $("res1Title").textContent = expired ? T`Времето изтече (${limit1()} s)` : T`Готово! ${Q.items.length} ${Q.items.length === 1 ? T("ооцит") : T("ооцита")} за ${Q.session.t.toFixed(1)} s`;
-  $("res1Title").className = expired ? "bad" : "ok";
-  $("res1Body").innerHTML = T`<table class="report"><thead><tr><th>Ооцит</th><th>Твоята оценка</th><th>Вярно</th>${GAME.practice ? "" : T("<th>Точки</th>")}</tr></thead>
-    <tbody>${rows.join("")}</tbody></table>${GAME.practice ? "" : `<p><b>${avgLine(Q.results, Q.items.length)}</b></p>`}`;
-  $("result1").hidden = false; panel1(); ui1();
+  resultBox("s1", !expired, expired ? T`Времето изтече (${limit1()} s)` : T`Готово! ${Q.items.length} ${Q.items.length === 1 ? T("ооцит") : T("ооцита")} за ${Q.session.t.toFixed(1)} s`, T`<table class="report"><thead><tr><th>Ооцит</th><th>Твоята оценка</th><th>Вярно</th>${GAME.practice ? "" : T("<th>Точки</th>")}</tr></thead>
+    <tbody>${rows.join("")}</tbody></table>${GAME.practice ? "" : `<p><b>${avgLine(Q.results, Q.items.length)}</b></p>`}`);
+  panel1(); ui1();
 }
 /* ---------------- показания и рисуване */
 function ui1() {
   if (!Q.session) return;
-  const ss = Q.session, rem = Math.max(0, limit1() - ss.t), tEl = $("timer1");
+  const ss = Q.session;
   $("timerTitle1").textContent = GAME.practice ? T("Време (упражнение)") : T`Време за ${Q.items.length} ${Q.items.length === 1 ? T("ооцит") : T("ооцита")}`;
-  if (ss.state === "done") { tEl.textContent = `${ss.t.toFixed(1)} s`; tEl.className = "timer done"; }
-  else if (GAME.practice) { tEl.textContent = fmtT(ss.t); tEl.className = "timer"; }
-  else { tEl.textContent = fmtT(rem); tEl.className = "timer " + (rem <= T_CRIT ? "crit" : rem <= T_WARN ? "warn" : ""); }
-  $("tstatus1").textContent = { ready: T("Тръгва след „Старт“"), running: T("Оценявай ооцитите"), done: T("Готово"), expired: T("Времето изтече") }[ss.state];
-  set4("q1Count", String(Q.items.length)); set4("q1Done", T`${Q.items.filter(o => o.ok).length} от ${Q.items.length}`);
+  renderTimer("s1", ss.t, limit1(), ss.state === "done" ? ss.t : null);
+  renderStatus("s1", ss, { ready: T("Тръгва след „Старт“"), running: T("Оценявай ооцитите"), done: T("Готово") });
+  setRow("q1Count", String(Q.items.length)); setRow("q1Done", T`${Q.items.filter(o => o.ok).length} от ${Q.items.length}`);
   if (Q.items.every(answered1) && Q.missingToast) { $("toast1").hidden = true; Q.missingToast = false; }
   const so = Q.items[Q.sel];
   if (so && so.ans.mat === "MII") {
     const ok = pbOk1(so); $("q1OrientNow").textContent = ok ? T("✓ на място") : T`сега: ${pbClock1(so).toFixed(1)} ч`;
     $("q1OrientNow").className = ok ? "hint ok" : "hint";
   }
-  set4("q1Obj", OBJ2[Q.obj][0]); $("obj1Out").textContent = OBJ2[Q.obj][0];
+  objUi("s1", "q1Obj");
 }
 function draw1() {
-  const g = ctx1, s = scale1();
-  g.fillStyle = COL3.oil; g.fillRect(0, 0, W1, H1);
-  const [dx, dy] = v2s1(0, 0);
-  g.beginPath(); g.arc(dx, dy, C1.DROP_R * s, 0, 2 * Math.PI); g.fillStyle = C.medium; g.fill(); g.lineWidth = Math.max(2, 3 * s); g.strokeStyle = COL3.edge; g.stroke();
+  const g = CV1.g, s = scale1();
+  g.fillStyle = COL3.oil; g.fillRect(0, 0, CV1.W, CV1.H);
+  drawDrop(g, ...v2s1(0, 0), C1.DROP_R, s, C.medium);
+  const V = { P: p => v2s1(p[0], p[1]), s };                 // изгледът за oocyte.js
   Q.items.forEach((o, i) => {
     const sp = ST1_SPRITES[o.key], im = imgs1[o.key], [cx, cy] = v2s1(o.pos[0], o.pos[1]), k = s * OOPL / sp.r, R = ZONA_OUT * s;
-    if (cx < -2 * R || cy < -2 * R || cx > W1 + 2 * R || cy > H1 + 2 * R) return;
+    if (cx < -2 * R || cy < -2 * R || cx > CV1.W + 2 * R || cy > CV1.H + 2 * R) return;
     if (im.complete) {
       g.save(); g.translate(cx, cy); g.rotate(o.rot); if (o.flip) g.scale(-1, 1);
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
       g.drawImage(im, -sp.c[0] * k, -sp.c[1] * k, sp.w * k, sp.h * k); g.restore();
     }
-    const sel = i === Q.sel, done = o.ok;
-    if (sel) { g.beginPath(); g.arc(cx, cy, R + 8, 0, 2 * Math.PI); g.strokeStyle = C.target; g.lineWidth = 2; g.stroke(); }
-    if (sel && o.ans.mat === "MII" && s >= 0.5) {               // марките 12 и 6 (като в етап 3)
-      g.strokeStyle = C.ticks; g.fillStyle = C.ticks; g.lineWidth = 2; g.font = '600 15px "IBM Plex Sans", sans-serif'; g.textAlign = "center";
-      g.beginPath(); g.moveTo(cx, cy - R - 12); g.lineTo(cx, cy - R - 26); g.stroke(); g.textBaseline = "bottom"; g.fillText("12", cx, cy - R - 29);
-      g.beginPath(); g.moveTo(cx, cy + R + 12); g.lineTo(cx, cy + R + 26); g.stroke(); g.textBaseline = "top"; g.fillText("6", cx, cy + R + 29);
+    if (i === Q.sel) {
+      drawRing(g, cx, cy, R + 6 * s);
+      if (o.ans.mat === "MII") drawClockTicks(g, V, o.pos);   // марките 12 и 6 (като в етап 3)
     }
-    const px = cx + R * 0.78, py = cy - R * 0.78;          // номер; зелен, когато е оценен
-    g.beginPath(); g.arc(px, py, 11, 0, 2 * Math.PI); g.fillStyle = done ? C.done : "rgba(40,44,48,0.75)"; g.fill();
-    g.fillStyle = "#FFFFFF"; g.font = '600 13px "IBM Plex Sans", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(o.no), px, py + 0.5);
+    drawBadge(g, cx, cy, R, o.no, o.ok);                      // номер; зелен, когато е оценен
   });
-  let L = 10; for (const o of [10, 20, 50, 100, 200, 500]) if (Math.abs(o * s - W1 * 0.12) < Math.abs(L * s - W1 * 0.12)) L = o;
-  g.strokeStyle = "#1E1E1E"; g.lineWidth = 3; g.beginPath(); g.moveTo(W1 - 28 - L * s, H1 - 24); g.lineTo(W1 - 28, H1 - 24); g.stroke();
-  g.fillStyle = "#1E1E1E"; g.font = '500 13px "IBM Plex Sans", sans-serif'; g.textAlign = "center"; g.textBaseline = "bottom"; g.fillText(`${L} µm`, W1 - 28 - L * s / 2, H1 - 28);
+  drawScopeFrame(g, CV1.W, CV1.H, s, false);
 }
 /* ---------------- вход */
 const cv1 = $("cv1");
-function resize1() {
-  const r = $("scope1").getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
-  W1 = Math.max(1, r.width); H1 = Math.max(1, r.height); cv1.width = Math.round(W1 * dpr); cv1.height = Math.round(H1 * dpr);
-  ctx1 = cv1.getContext("2d"); ctx1.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-new ResizeObserver(() => { if (!$("stage1").hidden) resize1(); }).observe($("scope1"));
-let drag1 = null;
-cv1.addEventListener("pointerdown", e => {
-  if (!accepts1()) return;
-  const r = cv1.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, s = scale1();
-  const hit = Q.items.findIndex(o => { const [cx, cy] = v2s1(o.pos[0], o.pos[1]); return Math.hypot(x - cx, y - cy) < ZONA_OUT * s; });
-  if (hit >= 0) { Q.sel = hit; panel1(); }
-  cv1.setPointerCapture(e.pointerId); drag1 = { x, y, moved: 0 };
+function resize1() { [CV1.W, CV1.H, CV1.g] = fitCanvas(cv1, "scope1"); }
+watchScope("s1", resize1);
+bindScope(cv1, "s1", {                                        // 4.12: общо в controls.js - щракване избира ооцита, влачене мести блюдото
+  down: (x, y) => {
+    const s = scale1(), hit = Q.items.findIndex(o => { const [cx, cy] = v2s1(o.pos[0], o.pos[1]); return Math.hypot(x - cx, y - cy) < ZONA_OUT * s; });
+    if (hit >= 0) { Q.sel = hit; panel1(); }
+    return "dish";
+  },
+  move: (m, dx, dy) => { const s = scale1(); Q.D = [Q.D[0] - dx / s, Q.D[1] - dy / s]; },
 });
-cv1.addEventListener("pointermove", e => {
-  if (!drag1) return;
-  const r = cv1.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, s = scale1();
-  Q.D = [Q.D[0] - (x - drag1.x) / s, Q.D[1] - (y - drag1.y) / s]; drag1 = { x, y };
-});
-const end1 = () => { drag1 = null; };
-cv1.addEventListener("pointerup", end1); cv1.addEventListener("pointercancel", end1);
-cv1.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); setObj1(Q.obj + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
-function setObj1(i) { Q.obj = Math.max(0, Math.min(OBJ2.length - 1, i)); ui1(); }
-$("obj1Minus").onclick = () => setObj1(Q.obj - 1); $("obj1Plus").onclick = () => setObj1(Q.obj + 1);
-for (const [id, prop] of [["rot1L", "rotL"], ["rot1R", "rotR"]]) {
-  const el = $(id);
-  el.addEventListener("pointerdown", e => { if (!accepts1()) return; e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {} Q[prop] = true; el.classList.add("on"); });
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => el.addEventListener(ev, () => { Q[prop] = false; el.classList.remove("on"); }));
-}
+function setObj1(i) { setObjective(STAGES.s1, i); }
+for (const [id, prop] of [["rot1L", "rotL"], ["rot1R", "rotR"]]) holdBtn($(id), "s1", prop);
 $("btnCheck1").onclick = () => check1(false);
 $("btnNew1").onclick = () => newEx1(); $("res1Next").onclick = () => newEx1();
-$("rb1Menu").onclick = () => showMenu(); $("rb1Help").onclick = () => Q1open();
-function Q1open() { Q.paused = true; $("help1").hidden = false; $("help1Close").focus(); }
-function Q1close() { $("help1").hidden = true; Q.paused = false; }
-$("help1Close").onclick = () => Q1close();
 // „Какво ново“: от бутона в менюто; при първо отваряне на нова версия се показва веднъж само (4.9)
-const NEWS_VER = "4.11.1";                          // сменя се при всяко допълване - прозорецът се показва пак веднъж
+const NEWS_VER = APP_VER;                          // сменя се при всяко допълване - прозорецът се показва пак веднъж
 function newsOpen() { $("news").hidden = false; $("newsClose").focus(); }
 function newsClose() { $("news").hidden = true; try { localStorage.setItem("icsi_news", NEWS_VER); } catch (e) { /* няма достъп */ } }
 $("menuNews").onclick = newsOpen; $("newsClose").onclick = newsClose;
 $("news").addEventListener("click", e => { if (e.target === $("news")) newsClose(); });
 document.addEventListener("keydown", e => { if (!$("news").hidden && (keyOf(e) === "escape" || keyOf(e) === "enter")) { e.preventDefault(); e.stopImmediatePropagation(); newsClose(); } }, true);
 (function newsOnce() {
-  let seen = null; try { seen = localStorage.getItem("icsi_news"); } catch (e) { return; }   // без памет - не досажда
-  if (seen !== NEWS_VER) newsOpen();
+  // прегледът на запис: както е било при записа
+  if (REC.replay) { if (REC.data.news) newsOpen(); return; }
+  let seen = null; try { seen = localStorage.getItem("icsi_news"); } catch (e) { REC.data.news = false; return; }   // без памет - не досажда
+  REC.data.news = seen !== NEWS_VER; if (REC.data.news) newsOpen();
 })();
-const keys1 = new Set();
-document.addEventListener("keydown", e => {
-  if ($("stage1").hidden) return;
-  const k = keyOf(e);
-  if (!$("help1").hidden) { if (k === "h" || k === "escape") { Q1close(); e.preventDefault(); } return; }
-  if (e.target && e.target.tagName === "INPUT" && k !== "tab" && k !== "enter") return;
-  if (["tab", "enter"].includes(k)) e.preventDefault();
-  if (k === "h") { Q1open(); return; }
-  keys1.add(k);
-  if (e.repeat) return;
-  if (Q.session && Q.session.state === "ready") {                    // преди „Старт“: само Старт, ново упражнение и помощ
-    if (k === "enter" || k === " ") { e.preventDefault(); go1(); } else if (k === "r") newEx1();
-    return;
-  }
-  if (k === " ") e.preventDefault();
-  if (["1", "2", "3", "4", "5"].includes(k)) setObj1(+k - 1);
-  else if (k === "tab") { if (accepts1()) select1((Q.sel + (e.shiftKey ? Q.items.length - 1 : 1)) % Q.items.length); }
-  else if (k === "r") newEx1();
-  else if (k === "enter") { if (!$("result1").hidden) newEx1(); else if (e.ctrlKey || e.metaKey) check1(false); else done1(); }
-});
-document.addEventListener("keyup", e => keys1.delete(keyOf(e)));
-$("startStage1").onclick = () => {
-  enterFS(); document.body.classList.add("in-stage");
-  for (const id of ["menu", "stage", "stage3", "stage4", "stage5"]) $(id).hidden = true;
-  $("stage1").hidden = false; resize1(); newEx1(); Q1open(); $("help1Close").textContent = T("Към упражнението");
-};
-let last1 = performance.now();
-function frame1(now) {
-  const dt = Math.min(0.05, (now - last1) / 1000); last1 = now;
-  if (!$("stage1").hidden && ctx1 && Q.session) {
+const keys1 = STAGES.s1.keys;
+function open1() { resize1(); newEx1(); helpOpen("s1"); $("help1Close").textContent = T("Към упражнението"); }   // 4.12: openStage (ui.js)
+function frame1(dt) {                                       // 4.12: от общия цикъл (controls.js: frameLoop)
+  if (CV1.g && Q.session) {
     if (accepts1()) {
-      const dx = (keys1.has("d") ? 1 : 0) - (keys1.has("a") ? 1 : 0), dy = (keys1.has("s") ? 1 : 0) - (keys1.has("w") ? 1 : 0);
-      if (dx || dy) { const n = Math.hypot(dx, dy); Q.D = [Q.D[0] + dx / n * C1.STAGE_SPEED * dt, Q.D[1] + dy / n * C1.STAGE_SPEED * dt]; }
+      const [dx, dy] = keyXY(keys1, "dish");
+      joy(dx, dy, C1.STAGE_SPEED * dt, (mx, my) => { Q.D = [Q.D[0] + mx, Q.D[1] + my]; });
       // въртене на текущия ооцит (както се завърта с пипетата под микроскопа, тук в равнината на снимката)
-      const rt = ((keys1.has("e") || Q.rotR) ? 1 : 0) - ((keys1.has("q") || Q.rotL) ? 1 : 0), o = Q.items[Q.sel];
+      const rt = ax(keys1, "e", "q", Q.rotR, Q.rotL), o = Q.items[Q.sel];
       if (rt && o) o.rot += rt * (keys1.has("shift") ? 0.4 : 1.6) * dt;
     }
     const ss = Q.session;
-    if (ss.state === "running" && !Q.paused) { ss.t += dt; if (!GAME.practice && ss.t >= limit1()) { ss.t = limit1(); check1(true); } }
-    draw1(); ui1();
+    clockStep("s1", dt, limit1(), () => check1(true), false);
+    uiTick("s1", dt);
   }
-  requestAnimationFrame(frame1);
 }
-requestAnimationFrame(frame1);

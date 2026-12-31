@@ -56,6 +56,8 @@ function applyRules(r) {
   { const v = (r.stage2 || {}).extra_sperm; if (v != null) C3.EXTRA = /^(yes|да|1|true|on)$/i.test(String(v).trim()); }
   ORIENT_TOL_H = num("stage3", "orient_tol_h", 0.05, 6, ORIENT_TOL_H);
   DEMO.base = num("demo", "text_scale", 0.5, 3, DEMO.base);                               // [demo] text_scale
+  { const v = (r.record || {}).enabled; if (v != null) recEnable(/^(yes|да|1|true|on)$/i.test(String(v).trim())); }   // [record] enabled
+  DEMO.msgMs = num("demo", "message_s", 2, 60, DEMO.msgMs / 1000) * 1000;                // [demo] message_s - съобщението на големия екран
   { const v = (r.demo || {}).enabled; if (v != null) $("menuDemo").hidden = !/^(yes|да|1|true|on)$/i.test(String(v).trim()); }
   TILT_TOL = num("stage3", "tilt_tol_deg", 1, 90, TILT_TOL);
   Z2_TOL = num("stage3", "equator_tol_um", 1, 100, Z2_TOL);
@@ -124,14 +126,18 @@ function applyRules(r) {
     document.querySelectorAll("#pickMode .btn").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "practice") === GAME.practice));
   }
 }
+// правилата от rules.ini (текстът се пази в записа - прегледът ги прилага в същия кадър, без да чете файла)
+function rulesApply(text) {
+  REC.ev("rules", text);
+  applyRules(parseIni(text));
+  GAME.rulesSource = "rules.ini";
+  $("rulesSrc").textContent = T("Правила: rules.ini") + (GAME.rulesWarn ? " ⚠" : "");
+  if (GAME.rulesWarn) $("rulesSrc").title = GAME.rulesWarn;
+}
 (async () => {
-  if (!/^https?:$/.test(location.protocol)) return;      // отворена като файл: вградените правила
+  if (REC.replay || !/^https?:$/.test(location.protocol)) return;      // прегледът - от записа; отворена като файл - вградените
   try {
     const res = await fetch("rules.ini", { cache: "no-store" });
-    if (!res.ok) return;
-    applyRules(parseIni(await res.text()));
-    GAME.rulesSource = "rules.ini";
-    $("rulesSrc").textContent = T("Правила: rules.ini") + (GAME.rulesWarn ? " ⚠" : "");
-    if (GAME.rulesWarn) $("rulesSrc").title = GAME.rulesWarn;
+    if (res.ok) rulesApply(await res.text());
   } catch (e) { /* няма файл - остават вградените */ }
 })();

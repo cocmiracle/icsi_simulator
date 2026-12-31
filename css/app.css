@@ -131,6 +131,14 @@ body.in-stage > header.bar { display: none; }
 .errs li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .errs .pts { color: var(--err); white-space: nowrap; font-weight: 600; }
 .errs .empty { color: var(--muted); border: 0; }
+/* 4.11.2 (Тихомир, 30.12): по-едри и по-ярки грешки, за да се виждат с периферното зрение */
+.stagegrid .errs { font-size: 17px; font-weight: 600; }
+.stagegrid .errs li { color: #FF7A45; }
+.stagegrid .errs .pts { color: #FF5A3C; }
+.stagegrid .errs .empty { color: var(--muted); font-weight: 400; font-size: 14px; }
+.stagegrid .toast { font-size: 16px; border-left-width: 5px; }
+.stagegrid .toast:not(.ok):not(.warn):not(.info) { color: #FFB49A; }
+.stagegrid .toast.warn { color: #FFD27A; }
 .report { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 6px 0 10px; }
 .report th, .report td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 .report th:first-child, .report td:first-child { text-align: left; }
@@ -281,3 +289,23 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; color:
   .bar-l, .bar-r { overflow: visible; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+.ctl-common { display: contents; }
+/* 4.12: запис и преглед */
+.recbtns { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.recbtns .btn { font-size: 13px; padding: 5px 10px; }
+body.replay .scope canvas { object-fit: contain; }
+#recBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: rgba(16,17,18,0.96); color: #e9e8e3; border-top: 1px solid #3a3e3f; padding: 6px 10px 8px; font-size: 13px; }
+#recBar .rb-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+#recBar .btn { padding: 4px 9px; font-size: 13px; background: #2c2f30; color: #e9e8e3; border-color: #474a4b; }
+#recBar .btn[aria-pressed="true"], #recBar .btn.primary { background: #5cc8c2; color: #0b1a1c; }
+#recBar output { min-width: 110px; text-align: center; font-variant-numeric: tabular-nums; }
+#recBar .rb-title { flex: 1; opacity: 0.7; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#recBar .rb-line { position: relative; height: 18px; margin-top: 6px; background: #2a2d2e; border-radius: 4px; cursor: pointer; }
+#recBar .rb-pos { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #5cc8c2; }
+#recBar .rb-mark { position: absolute; top: 3px; width: 3px; height: 12px; border-radius: 1px; background: #9cc9ff; transform: translateX(-1px); }
+#recBar .rb-mark.err { background: #ff8a7a; } #recBar .rb-mark.check { background: #ffc46b; } #recBar .rb-mark.ok { background: #8fdc9c; } #recBar .rb-mark.open { background: #c9c7bf; }
+#recBar .rb-list { max-height: 30vh; overflow: auto; margin-top: 6px; border-top: 1px solid #3a3e3f; }
+#recBar .rb-ev { padding: 3px 4px; cursor: pointer; } #recBar .rb-ev:hover { background: #2a2d2e; }
+#recBar .rb-ev.err b { color: #ff8a7a; } #recBar .rb-ev.check b { color: #ffc46b; } #recBar .rb-ev.ok b { color: #8fdc9c; }
+body.replay .stagegrid { bottom: 64px; }
+body.replay .stagegrid .scope-wrap { width: min(calc(100vw - 540px), calc((100dvh - 64px) * 4 / 3)); }

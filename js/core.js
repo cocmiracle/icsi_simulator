@@ -1,5 +1,21 @@
 "use strict";
 const $ = id => document.getElementById(id);
+// 4.12: един генератор на случайни числа за целия симулатор (mulberry32) - с началото (RNG.seed) прегледът на записа
+// повтаря упражнението точно; началото идва веднъж от Math.random при зареждане (или от записа)
+// прегледът на запис (record.js): адрес с #replay - записът е в браузъра (icsi_rec_play)
+const REPLAY_DATA = (() => { if (!/[#&]replay\b/.test(location.hash)) return null; try { return JSON.parse(localStorage.getItem("icsi_rec_play")); } catch (e) { return null; } })();
+// записът (record.js): клавишите и бутоните - тези слушатели са първите в страницата (виждат всичко)
+for (const type of ["keydown", "keyup", "pointerdown", "pointerup", "pointercancel", "click"]) window.addEventListener(type, e => recDom(e, type), true);
+const RNG = { seed: REPLAY_DATA ? REPLAY_DATA.seed : (Math.random() * 4294967296) >>> 0, s: 0 };
+RNG.s = RNG.seed;
+function rndSeed(seed) { RNG.seed = RNG.s = seed >>> 0; }
+function rnd() {
+  let t = (RNG.s = (RNG.s + 0x6D2B79F5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const uni = (a, b) => a + rnd() * (b - a);                 // равномерно между a и b
+const rPick = n => Math.floor(rnd() * n);                  // 0 … n − 1
 // режим за всички етапи: „Изпит“ (лимит, обратно броене) или „Упражнение“ (без лимит, брои времето)
 const GAME = { practice: false, rulesSource: T("вградени") };
 // точки в режим „Изпит“: всяка клетка/сперматозоид започва със 100; всяка грешка се отнема веднъж,
@@ -46,6 +62,7 @@ function penVal(pen, k) {
 const penLbl = (pen, k, l) => ((pen.n || {})[k] > 1 ? `${l} (${pen.n[k]})` : l);
 function penalize(pen, key) {
   if (!pen) return;
+  REC.log("pen", "", key === "failed_check" ? T("Неуспешна проверка") : PEN_LABEL[key] || key);
   if (key === "failed_check") { pen.checks++; return; }
   if (SCORE[pen.stage] && SCORE[pen.stage][key + "_max"] != null) { pen.n = pen.n || {}; pen.n[key] = (pen.n[key] || 0) + 1; }
   if (!pen.items.includes(key)) pen.items.push(key);
@@ -55,18 +72,37 @@ function penLost(pen) {
   return pen.items.reduce((a, k) => a + penVal(pen, k), 0) + Math.min(t.failed_check_max, pen.checks * t.failed_check);
 }
 const penScore = (pen, expired) => expired ? 0 : Math.max(0, SCORE.start - penLost(pen));
-function renderPen(pen, errsId, scoreId, expired) {
-  const t = SCORE[pen.stage], rows = pen.items.map(k => [penLbl(pen, k, (PEN_LABEL_ST[pen.stage] || {})[k] || PEN_LABEL[k] || k), penVal(pen, k)]);
-  if (pen.checks) rows.push([T`Неуспешни проверки (${pen.checks})`, Math.min(t.failed_check_max, pen.checks * t.failed_check)]);
-  $(errsId).innerHTML = rows.length
+// 4.11.2 (Тихомир, 30.12): в „Изпит“ грешките и точките се виждат чак след „Провери“ (при всяко „Провери“ – натрупаното
+// дотогава); в „Упражнение“ – веднага. Голямата грешка (прозорецът) – веднага и в двата режима.
+function penSeen(...pens) { for (const p of pens) if (p) p.seen = { stage: p.stage, items: [...p.items], n: { ...(p.n || {}) }, checks: p.checks }; }
+const penHidden = (pen, final) => !GAME.practice && !final && !pen.seen;
+const penView = (pen, final) => GAME.practice || final ? pen : (pen.seen || { stage: pen.stage, items: [], n: {}, checks: 0 });
+const examQuiet = kind => !GAME.practice && (kind === "err" || kind === "warn");   // съобщенията за грешки - само в „Упражнение“
+const toastCls = kind => "toast " + (kind === "err" || kind === "check" ? "" : kind);
+const HIDDEN_ERRS = () => T('<li class="empty">Ще се покажат при „Провери“</li>');
+// 4.12: списъкът с грешки и точките - едно място за всички етапи. parts: [[част, тетрадка]] - етап 5 има три части
+// („Сперматозоид: …“); другите - една, без име. score(тетрадки) - точките (етап 5 ги претегля по части)
+function penRows(pen, part) {
+  const t = SCORE[pen.stage], lbl = k => penLbl(pen, k, (PEN_LABEL_ST[pen.stage] || {})[k] || PEN_LABEL[k] || k);
+  const rows = pen.items.map(k => [part ? `${part}: ${lbl(k).toLowerCase()}` : lbl(k), penVal(pen, k)]);
+  if (pen.checks) rows.push([part ? T`${part}: неуспешни проверки (${pen.checks})` : T`Неуспешни проверки (${pen.checks})`, Math.min(t.failed_check_max, pen.checks * t.failed_check)]);
+  return rows;
+}
+function renderPens(parts, errsId, scoreId, expired, final = expired, score = v => penScore(v[0], expired), note = null) {
+  const hidden = parts.every(([, p]) => penHidden(p, final)), views = parts.map(([, p]) => penView(p, final));
+  const rows = parts.flatMap(([part], i) => penRows(views[i], part));
+  const rep = reportOf(errsId); rep.errs = hidden ? [] : rows.map(([l]) => l);
+  $(errsId).innerHTML = hidden ? HIDDEN_ERRS() : rows.length
     ? rows.map(([l, v]) => `<li><span>${l}</span>${GAME.practice ? "" : `<span class="pts">−${v}</span>`}</li>`).join("")
     : T('<li class="empty">Няма</li>');
   const el = $(scoreId);
-  if (GAME.practice) { el.className = "score"; el.innerHTML = T`Упражнение<small>грешките се показват без точки</small>`; return; }
-  const sc = penScore(pen, expired);
+  if (GAME.practice) { el.className = "score"; el.innerHTML = T`Упражнение<small>грешките се показват без точки</small>`; rep.score = ""; return; }
+  if (hidden) { el.className = "score"; el.innerHTML = T`– / ${SCORE.start}<small>точките се показват при „Провери“</small>`; rep.score = ""; return; }
+  const sc = score(views); rep.score = `${sc} / ${SCORE.start}`;
   el.className = "score " + (sc >= SCORE.pass ? "good" : "low");
-  el.innerHTML = `${sc} / ${SCORE.start}<small>${expired ? T("времето изтече: 0 точки") : T("точки за текущата клетка")}</small>`;
+  el.innerHTML = `${sc} / ${SCORE.start}<small>${expired ? T("времето изтече: 0 точки") : note || T("точки за текущата клетка")}</small>`;
 }
+const renderPen = (pen, errsId, scoreId, expired, final = expired) => renderPens([[null, pen]], errsId, scoreId, expired, final);
 function avgLine(results, total) {
   // средно от всички клетки (незавършените са 0) и дали е над прага; счупена игла = Слаб 2 за етапа (11.11, тестерите)
   if (!GAME.practice && results.fatal) return T`Голяма грешка: всички точки се губят – ${gradeOf(0)}, ${T("неиздържан")}`;
@@ -77,21 +113,19 @@ function avgLine(results, total) {
 }
 // цял екран: влиза се с първото „Започни“ или с бутона; остава, докато не се излезе с Esc или бутона
 const fsActive = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-function enterFS() {
-  const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (f && !fsActive()) { try { const r = f.call(el); if (r && r.catch) r.catch(() => {}); } catch (e) { /* не се поддържа */ } }
+// цял екран: obj - елементът или document, names - имената на функцията (със и без префикса на Safari)
+function fsCall(obj, names, want) {
+  const f = names.map(n => obj[n]).find(Boolean);
+  if (f && fsActive() !== want) { try { const r = f.call(obj); if (r && r.catch) r.catch(() => {}); } catch (e) { /* не се поддържа */ } }
 }
-function exitFS() {
-  const f = document.exitFullscreen || document.webkitExitFullscreen;
-  if (f && fsActive()) { try { const r = f.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) { /* няма */ } }
-}
+const enterFS = () => fsCall(document.documentElement, ["requestFullscreen", "webkitRequestFullscreen"], true);
+const exitFS = () => fsCall(document, ["exitFullscreen", "webkitExitFullscreen"], false);
 function updFsBtns() { document.querySelectorAll(".fsBtn").forEach(b => { b.textContent = fsActive() ? T("Изход от цял екран") : T("Цял екран"); }); }
 document.addEventListener("fullscreenchange", updFsBtns);
 document.addEventListener("webkitfullscreenchange", updFsBtns);
 /* ============================================================ константи (µm, s) */
 const ZONA_OUT = 78, ZONA_IN = 62, OOPL = 53, PB_R = 5, PB_D = 57;
 const GRAN_SIZE = [0.3, 0.8], GRAN_MAX_PX = 2.2;
-const HOLD_OUT = 50, HOLD_IN = 12;
 const DROP_R = 700;
 // по-близо до реален микроскоп: на 4x се вижда цялата капка, на 40x клетката заема около половината поле
 const OBJ = [["4x", 0.3], ["10x", 0.75], ["20x", 1.5], ["40x", 2.6]];
@@ -123,7 +157,7 @@ const PLACE_R = 480, MIN_GAP = 25, TARGET_RANGE = ZONA_OUT * 2.3;
 let ROT3 = "pipette";
 const INJ_TIP_R = 3.6, INJ_SPEED = 80, INJ_ROLL = 0.35;   // 11.11: 0.9 -> 0.35, телцето не „изчезва“ при бутане   // върхът на инжекционната пипета (µm), скорост, „сцепление“ при търкаляне
 let Z2_TOL = 15; const Z2_EQ = ZONA_OUT, Z2_START = ZONA_OUT,   // holding пипетата започва на екватора
-     ROLL2 = 0.9, Z2_MAX = 150, Z2_SPEED = 40, Z2_BLUR = 40, PIP_SPEED2 = 80;
+     ROLL2 = 0.9, Z2_MAX = 150, Z2_SPEED = 40, PIP_SPEED2 = 80;
 // 4.9 (обратна връзка по 4.8): инжекционната игла се вдига над клетката (горе тя е на 2 × 78 µm);
 // върхът по дъното се плъзга напред; клетката отскача леко при удар; пусната вдигната клетка пада към дъното
 const Z2I_MAX = 200, BOUNCE_K = 0.5, BOUNCE_MAX = 40, BOUNCE_DAMP = 6, SINK_SPEED = 30;
@@ -136,6 +170,7 @@ const C = {
 };
 
 /* ============================================================ кватерниони */
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const qMul = (a, b) => [
   a[0]*b[0] - a[1]*b[1] - a[2]*b[2] - a[3]*b[3],
   a[0]*b[1] + a[1]*b[0] + a[2]*b[3] - a[3]*b[2],
@@ -155,7 +190,7 @@ const mApply = (m, v) => [
   m[1][0]*v[0] + m[1][1]*v[1] + m[1][2]*v[2],
   m[2][0]*v[0] + m[2][1]*v[1] + m[2][2]*v[2]];
 const qRandom = () => {
-  const u1 = Math.random(), u2 = Math.random(), u3 = Math.random();
+  const u1 = rnd(), u2 = rnd(), u3 = rnd();
   const a = Math.sqrt(1 - u1), b = Math.sqrt(u1);
   return [a*Math.sin(2*Math.PI*u2), a*Math.cos(2*Math.PI*u2), b*Math.sin(2*Math.PI*u3), b*Math.cos(2*Math.PI*u3)];
 };
@@ -165,9 +200,9 @@ function makeGranules(n) {
   const out = [];
   for (let i = 0; i < n; i++) {
     let p;
-    do { p = [Math.random()*2 - 1, Math.random()*2 - 1, Math.random()*2 - 1]; } while (p[0]*p[0] + p[1]*p[1] + p[2]*p[2] > 1);
+    do { p = [rnd()*2 - 1, rnd()*2 - 1, rnd()*2 - 1]; } while (p[0]*p[0] + p[1]*p[1] + p[2]*p[2] > 1);
     const r = OOPL * 0.95;
-    out.push({ p: [p[0]*r, p[1]*r, p[2]*r], size: GRAN_SIZE[0] + Math.random()*(GRAN_SIZE[1] - GRAN_SIZE[0]), shade: Math.random() });
+    out.push({ p: [p[0]*r, p[1]*r, p[2]*r], size: GRAN_SIZE[0] + rnd()*(GRAN_SIZE[1] - GRAN_SIZE[0]), shade: rnd() });
   }
   return out;
 }

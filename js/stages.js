@@ -5,13 +5,70 @@
    Ключовете са старите вътрешни имена: t3 – етап 2 (сперматозоидът), s3 – етап 3 (ориентиране), s4 – етап 4, s5 – етап 5. */
 const STAGES = {
   t3: { num: "2", el: "stage3", st: () => T3, accepts: () => accepts3(), start: () => start3(), many: () => false,
-        autoNext: "s3", restart: () => { T3.results = []; newDrop3(); }, F0: () => 0, objN: () => OBJ3.length, ui: () => ui3(), needles: () => [PIP2] },
+        restart: () => { T3.results = []; newDrop3(); }, F0: () => 0, objs: () => OBJ2, ui: () => ui3(), needles: () => [PIP2] },
   s3: { num: "3", el: "stage", st: () => S, accepts: () => acceptsInput(), start: () => startTimerIfReady(), many: () => S.n > 1,
-        autoNext: "s2", restart: () => { S.results = []; hideResult(); newSession(); }, F0: () => Z2_EQ, objN: () => OBJ2.length, ui: () => ui(), needles: () => injOn() ? [HOLD3, INJ3] : [HOLD3] },
+        restart: () => { S.results = []; newSession(); }, F0: () => Z2_EQ, objs: () => OBJ2, ui: () => ui(), needles: () => injOn() ? [HOLD3, INJ3] : [HOLD3] },
   s4: { num: "4", el: "stage4", st: () => U, accepts: () => accepts4(), start: () => start4(), many: () => U.n > 1,
-        autoNext: "s4", restart: () => newSeries4(), F0: () => C4.EQ, objN: () => OBJ2.length, ui: () => ui4(), needles: () => [PIP4] },
+        restart: () => newSeries4(), F0: () => C4.EQ, objs: () => OBJ2, ui: () => ui4(), needles: () => [PIP4] },
   s5: { num: "5", el: "stage5", st: () => S5, accepts: () => accepts5(), start: () => start5(), many: () => S5.n > 1,
-        autoNext: "s5", restart: () => newCell5(), F0: () => 0, objN: () => OBJ2.length, ui: () => ui5(), needles: () => [HOLD5, PIP5] },
+        restart: () => newCell5(), F0: () => 0, objs: () => OBJ2, ui: () => ui5(), needles: () => [HOLD5, PIP5] },
+};
+// 4.12: какво етапът показва по общия начин (ui.js): окончание на имената в index.html, заглавие, ръка, помощ, съобщения
+const STAGE_UI = {
+  s1: { btn: "startStage1", open: () => open1(), sfx: "1", title: "title1", where: () => where1(), objs: () => OBJ2, cv: () => CV1,
+        step: () => T("Преценка на ооцитите"),
+        again: () => newEx1(), next: () => newEx1(),
+        key: (k, e) => {
+          if (Q.session && Q.session.state === "ready") { if (k === "enter" || k === " ") go1(); else if (k === "r") newEx1(); return true; }   // преди „Старт“
+          if (k === "tab") { e.preventDefault(); if (accepts1()) select1((Q.sel + (e.shiftKey ? Q.items.length - 1 : 1)) % Q.items.length); return true; }
+          if (k === "enter") { if (!$("result1").hidden) newEx1(); else if (e.ctrlKey || e.metaKey) check1(false); else done1(); return true; }
+        } },
+  t3: { btn: "startStage3", open: () => open2(), sfx: "3", title: "title3", where: () => where3(), tools: ["needle", "dish"], injector: true, cv: () => CV3,
+        step: () => T("Сперматозоидът: обездвижване и засмукване"),
+        hand: () => S.side < 0 ? T("Десняк: инжекционната пипета е отдясно.") : T("Левак: инжекционната пипета е отляво (огледално на десняк)."),
+        handShort: () => S.side < 0 ? T("Десняк: инжекционната пипета е отдясно.") : T("Левак: инжекционната пипета е отляво."),
+        newTxt: () => T("Натисни „Нова капка“ и тогава я смени."),
+        handKey: true, again: () => newDrop3(), next: () => newDrop3(), check: () => check3() },
+  s3: { btn: "startStage2", open: () => open3(), sfx: "", title: "title2", where: () => updateWhere(), onHelp: () => applyRotationRule(),
+        tools: ["hold", "needle", "dish", "rotate"], suction: () => toggleSuction(), onTool: t => onTool3(t), cv: () => CV2,
+        step: () => T("Ориентиране на ооцита"),
+        // 4.12: само в етап 3 - инжекционната игла и въртенето според rules.ini ([stage3] injection, rotation)
+        toolOn: t => t === "needle" ? injOn() : t === "rotate" ? ROT3 !== "pipette" : true, needleKeys: () => ROT3 === "pipette",
+        helpExtra: () => ({
+          mouse: [...(injOn() ? [[T("Инжекционна игла"), T("с върха ѝ се търкаля ооцитът")]] : []),
+                  ...(ROT3 !== "pipette" ? [[T("Върти + влачене"), T("в средата търкаля клетката като топка, по ръба я завърта в равнината")], [T("Shift + влачене"), T("винаги върти клетката")]] : [])],
+          keys: ROT3 !== "pipette" ? [[kbds(zKeys("needle")), T("завърта клетката в равнината")], [kbds(moveKeys("needle")), T("търкаля нагоре, наляво, надолу, надясно")]] : [] }),
+        hand: () => S.side < 0 ? T("Десняк: holding пипетата е отляво.") : T("Левак: holding пипетата е отдясно (огледално на десняк)."),
+        handShort: () => S.side < 0 ? T("Десняк: holding пипетата е отляво.") : T("Левак: holding пипетата е отдясно."),
+        newTxt: () => T("Натисни „Нова клетка“ и тогава я смени."),
+        handKey: true, again: () => newSession(), next: () => newSession(), check: () => check() },
+  s4: { btn: "startStage4", open: () => open4(), sfx: "4", title: "title4", where: () => where4(), tools: ["needle"], injector: true, cv: () => CV4, step: () => T("Инжектиране"),
+        hand: () => S.side < 0 ? T("Десняк: инжекционната пипета е отдясно, влиза на 3 часа.") : T("Огледална постановка: инжекционната пипета е отляво, влиза на 9 часа."),
+        again: () => newSeries4(), next: () => newCell4(), check: () => check4() },
+  s5: { btn: "startStage5", open: () => open5(), sfx: "5", title: "title5", where: () => where5(), tools: ["hold", "needle", "dish"], injector: true,
+        suction: () => toggleSuction(OD5), cv: () => CV5,
+        step: () => S5.phase === "pvp" ? T`Сперматозоид: намиране, обездвижване и засмукване (капка ${dropName5()})` : T`Ооцит: ориентиране, хващане и инжектиране (капка ${dropName5()})`,
+        hand: () => S.side < 0 ? T("Десняк: инжекционната пипета е отдясно, holding пипетата отляво.") : T("Огледална постановка: инжекционната пипета е отляво, holding пипетата отдясно."),
+        again: () => newCell5(), next: () => newCell5(), check: () => check5() },
+};
+STAGES.s1 = { num: "1", el: "stage1", st: () => Q, accepts: () => accepts1(), start: () => start1(), ui: () => ui1() };
+for (const k of Object.keys(STAGE_UI)) Object.assign(STAGES[k], STAGE_UI[k]);
+// кадърът на всеки етап (общият цикъл: controls.js, frameLoop)
+// и рисуването му (отделно - прегледът на записа превърта без рисуване; демонстрацията рисува в своя размер)
+Object.assign(STAGES.s1, { frame: dt => frame1(dt), draw: () => { if (CV1.g && Q.session) draw1(); } });
+Object.assign(STAGES.t3, { frame: dt => frame3(dt), draw: () => draw3() });
+Object.assign(STAGES.s3, { frame: dt => frame(dt), draw: () => draw() });
+Object.assign(STAGES.s4, { frame: dt => frame4(dt), draw: () => { if (CV4.g && U.session) draw4(); } });
+Object.assign(STAGES.s5, { frame: dt => frame5(dt), draw: () => { if (CV5.g && S5.session) draw5(); } });
+for (const k of Object.keys(STAGES)) STAGES[k].objN = () => STAGES[k].objs().length;     // колко обектива има етапът
+// 4.12: клавишите - еднакви във всички етапи (в етап без това нещо клавишите не правят нищо):
+// игла (дясна ръка) - I J K L и U / O; holding (лява ръка) - стрелки и Q / E; блюдо - W A S D; фокус - Z / X.
+// [+, −] по ос: x - надясно, y - надолу, z - нагоре. Оттук са и надписите на бутоните и помощта (ui.js)
+const KEYMAP = {
+  needle: { x: ["l", "j"], y: ["k", "i"], z: ["u", "o"] },
+  hold:   { x: ["arrowright", "arrowleft"], y: ["arrowdown", "arrowup"], z: ["q", "e"] },
+  dish:   { x: ["d", "a"], y: ["s", "w"] },
+  focus:  { z: ["x", "z"] },
 };
 const FOCUS_ORDER = ["t3", "s3", "s4", "s5"];
 // кой етап е на екрана (етап 5 ползва и кода на етап 4, затова се проверява пръв)
@@ -31,9 +88,8 @@ const rStart = () => GAME.practice ? RSTART.practice : RSTART.exam;
 // 4.11 (Тихомир, 23.12): случаен фокус - само в „Изпит“ (търсенето на фокуса е част от изпита); в „Упражнение“ фокусът
 // започва на обичайното място ([general] random_focus_practice)
 const rFocus = () => !GAME.practice || RSTART.focusPractice;
-const rPick = n => Math.floor(Math.random() * n);
-const rAmt = () => RSTART.min + Math.random() * (RSTART.max - RSTART.min);
-const rOff = () => rAmt() * (Math.random() < 0.5 ? -1 : 1);
+const rAmt = () => RSTART.min + rnd() * (RSTART.max - RSTART.min);
+const rOff = () => rAmt() * (rnd() < 0.5 ? -1 : 1);
 
 /* ---------------- голяма грешка (4.10, Тихомир) */
 // в „Изпит“ етапът спира веднага със Слаб 2 (при няколко ооцита - целият изпит); в „Упражнение“ - съобщение, че всички
@@ -56,11 +112,12 @@ function brokenBig(msg, st = stNow()) {
   return bigError([msg, T("Чупи се, когато се натиска надолу, след като е стигнала дъното.")], st);
 }
 function bigError(lines, st = stNow()) {
+  REC.log("big", st, lines.join(" "));
   // true - обработено (прозорец или етапът вече е спрял); false - изключено в правилата: само наказанието и съобщение
   const stg = STAGES[st], ses = stageSes(st);
   if (!ses || (ses.state !== "ready" && ses.state !== "running")) return true;
   if (!(GAME.practice ? BIG.practice : BIG.exam)) return false;
-  if (!GAME.practice) { ses.state = "fatal"; stageRes(st).fatal = lines[0]; stopAutoNext(stg.autoNext); bigLast = { st, lines }; }
+  if (!GAME.practice) { ses.state = "fatal"; stageRes(st).fatal = lines[0]; stopAutoNext(st); bigLast = { st, lines }; }
   bigShow(st, lines);
   return true;
 }
@@ -90,31 +147,23 @@ window.addEventListener("keydown", e => {
 /* ---------------- фокус на микроскопа (етапи 2-5) */
 // 0 е дъното на петрито; фокусът може да слезе и под него (4.10.1). rules.ini [focus]
 const FOC = { speed: 40, wheel: false, min: -50 };
-const focusKeys = new Set(), focusHold = { up: false, down: false };
-function focusStage() { const stg = stageShown(); return stg ? { stg, st: stg.st(), suf: stg.num, f0: stg.F0() } : null; }
+const focusHold = { up: false, down: false };             // 4.12: клавишите Z / X - в общата клавиатура (controls.js)
+function focusStage() { const stg = stageShown(); return stg ? { stg, st: stg.st(), suf: stg.sfx, f0: stg.F0() } : null; }
 const focusStart = f => stageStart(f.stg);
-document.addEventListener("keydown", e => { const k = keyOf(e); if ((k === "z" || k === "x") && !(e.target && e.target.tagName === "INPUT")) focusKeys.add(k); if (k === "shift") focusKeys.add(k); });
-document.addEventListener("keyup", e => focusKeys.delete(keyOf(e)));
 document.addEventListener("wheel", e => {
   if (!FOC.wheel || e.ctrlKey) return;
   const f = focusStage(); if (!f || f.st.paused) return;
   focusStart(f); f.st.F = Math.max(FOC.min, Math.min(160, (f.st.F ?? f.f0) - e.deltaY * 0.05));
 }, { passive: true });
-for (const k of FOCUS_ORDER) for (const [id, prop] of [["fDn" + STAGES[k].num, "down"], ["fUp" + STAGES[k].num, "up"]]) {
-  const el = $(id);
-  el.addEventListener("pointerdown", e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {} focusHold[prop] = true; el.classList.add("on"); });
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => el.addEventListener(ev, () => { focusHold[prop] = false; el.classList.remove("on"); }));
-}
-let lastFocus = performance.now();
-function focusFrame(now) {
-  const dt = Math.min(0.05, (now - lastFocus) / 1000); lastFocus = now;
+function bindFocusBtns() { for (const k of FOCUS_ORDER) { holdBtn($("fDn" + STAGES[k].sfx), k, "down", focusHold); holdBtn($("fUp" + STAGES[k].sfx), k, "up", focusHold); } }
+function focusFrame() {
+  const dt = frameDt("focus");
   const f = focusStage();
   if (f && f.st) {
     if (typeof f.st.F !== "number") f.st.F = f.f0;
-    const dir = ((focusKeys.has("x") || focusHold.up) ? 1 : 0) - ((focusKeys.has("z") || focusHold.down) ? 1 : 0);
-    if (dir && !f.st.paused) { focusStart(f); f.st.F = Math.max(FOC.min, Math.min(160, f.st.F + dir * FOC.speed * (focusKeys.has("shift") ? 0.25 : 1) * dt)); }
+    const keys = f.stg.keys, dir = keyAx(keys, "focus", "z", focusHold.up, focusHold.down);
+    if (dir && !f.st.paused) { focusStart(f); f.st.F = Math.max(FOC.min, Math.min(160, f.st.F + dir * FOC.speed * fineK(keys) * dt)); }
     const el = $("fv" + f.suf), F = f.st.F;
     if (el) el.textContent = `${F.toFixed(0)} µm` + (Math.abs(F) < 2 ? T(" (дъното)") : F < 0 ? T(" (под дъното)") : Math.abs(F - Z2_EQ) < 3 ? T(" (екватора)") : "");
   }
-  requestAnimationFrame(focusFrame);
 }
